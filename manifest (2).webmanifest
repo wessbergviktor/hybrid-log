@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Hybrid Log",
+  "short_name": "Hybrid Log",
+  "description": "Strength log for hybrid training",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#231a15",
+  "theme_color": "#231a15",
+  "icons": [
+    {"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
