@@ -28,7 +28,7 @@
   --num:"Hybrid Num","Arial Narrow",sans-serif;
   --text:"Hybrid Text",-apple-system,system-ui,sans-serif;
   --lane:76px; --pad:18px;
-  --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px); --kb:0px;
+  --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px); --kb:0px; --air:0px;
   color-scheme:dark;
 }
 :root[data-theme=light]{
@@ -56,7 +56,11 @@ svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:
 /* the iPhone status bar text is always white here, so the light theme keeps a dark strip behind it */
 :root[data-theme=light] body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--top);background:#2a1d15;z-index:10}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
-#main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(var(--top) + 14px) 0 28px}
+/* On the home screen iOS lays the page out one status bar too short, which leaves an empty strip at the bottom. A page that is
+   as tall as the screen makes it use all of it. From iOS 26 it also blurs a little below the status bar, so content starts lower. */
+@media (display-mode:standalone){html,body{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}
+  @supports (-webkit-touch-callout:none){:root{--air:14px}}}
+#main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(var(--top) + var(--air) + 14px) 0 28px}
 .wrap{max-width:560px;margin:0 auto;padding:0 var(--pad)}
 .stack>*+*{margin-top:12px}
 .sec{margin-top:34px}
@@ -144,7 +148,7 @@ textarea.in{min-height:84px;resize:none;line-height:1.35}
 .week .t i.sick,.dot.sick{background:var(--bg);box-shadow:inset 0 0 0 4px var(--yellow),0 0 0 4px var(--bg)}.dot.sick{box-shadow:inset 0 0 0 4px var(--yellow)}
 
 /* session */
-#head{display:none;align-items:center;gap:6px;padding:calc(var(--top) + 6px) 8px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
+#head{display:none;align-items:center;gap:6px;padding:calc(var(--top) + var(--air) + 6px) 8px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
 .logging #head{display:flex}.logging #main{padding-top:0;padding-bottom:40px}
 .logging #nav,.logging #mini,.setup #nav,.setup #mini{display:none}
 #head .mid{flex:1;min-width:0;line-height:1.15}
@@ -262,7 +266,7 @@ ol.guide li>div{flex:1;min-width:0}ol.guide li{padding:18px 0}ol.guide b{color:v
 .note .list .li{min-height:58px}
 
 /* functional timer */
-#timer{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;flex-direction:column;padding:calc(var(--top) + 6px) 0 calc(var(--bot) + 14px)}
+#timer{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;flex-direction:column;padding:calc(var(--top) + var(--air) + 6px) 0 calc(var(--bot) + 14px)}
 #timer.on{display:flex}
 #timer .th{display:flex;align-items:center;padding:0 8px}#timer .th strong{flex:1;text-align:center;font-size:18px}
 #timer .fin{min-height:46px;padding:0 18px;border-radius:12px;background:var(--up2);font-weight:700}
@@ -346,7 +350,7 @@ ol.how li::before{content:counter(n);font:28px/1 var(--num);color:var(--yellow);
    }
    Fields for later stages exist from the start and are null until used.
    ===================================================================== */
-const VERSION = '2.3.0', SCHEMA = 1, PREFIX = 'hybrid.';
+const VERSION = '2.3.1', SCHEMA = 1, PREFIX = 'hybrid.';
 const KEYS = ['meta','profile','settings','places','exercises','sessions','cardio','ill','plan','active'];
 
 const DEFAULTS = {
@@ -1266,6 +1270,7 @@ const TABS = {
     const months = []; for (const r of all) { const m = fmtDate(r.t, {month: 'long', year: 'numeric'}); if (months.at(-1)?.m !== m) months.push({m, rows: []}); months.at(-1).rows.push(r); }
     const flags = pastFlags();
     return `<div class="wrap"><h1 style="margin-bottom:14px">History</h1><div class="seg">${[['all', 'All'], ['strength', 'Strength'], ['cardio', 'Conditioning']].map(([k, l]) => `<button data-a="histF" data-v="${k}" aria-pressed="${ui.hist === k}">${l}</button>`).join('')}</div>
+      ${ui.hist !== 'strength' && svNew().length ? `<div class="note" style="margin-top:18px">${svCard(svNew())}</div>` : ''}
       ${!all.length ? `<p style="margin:26px 0 16px">Nothing logged yet. Start a session from Today, or add one you have already done.</p>` : ''}
       ${months.slice(0, ui.months).map(m => `<section class="sec"><h2>${m.m}</h2><div class="list">${m.rows.map(r => {
         const day = `<span class="day"><b>${new Date(r.t).getDate()}</b><small>${fmtDate(r.t, {weekday: 'short'})}</small></span>`;
@@ -2098,7 +2103,8 @@ const STRAVA_JOB = "# Hybrid Log: fetches your own Strava activities once an hou
 /* What a Strava activity means here. Strava has no field for easy, hard or long, so that part is a guess you can change. */
 function readActivity(a) {
   const n = (a.n || '').toLowerCase(), s = a.s || '', m = a.m || 0, has = re => re.test(n), rate = a.r && m ? a.r / m : null;
-  if (/Weight|Crossfit$/.test(s) && !/Interval/.test(s)) return {skip: 'Strength is logged in the app'};
+  const hiit = /HighIntensity|^Crossfit$/.test(s) || (s === 'Workout' && has(/\bhi+t\b|crossfit/));      /* what the watch often calls a strength session */
+  if (/Weight/.test(s)) return {skip: 'Strength is logged in the app'};
   if (/Yoga|Pilates|Stretch|PhysicalTherapy/.test(s)) return {skip: 'Not conditioning'};
   if (m < 10) return {skip: 'Shorter than 10 minutes'};
   const month = new Date(a.at).getMonth(), pole = has(/skidg[åa]ng|stavg[åa]ng|pole walk|nordic walk/);
@@ -2109,12 +2115,12 @@ function readActivity(a) {
   else if (/Ride|Cycl|Velomobile/.test(s)) type = 'bike';
   else if (/Run/.test(s)) type = 'run';
   else if (/Walk|Hike|Snowshoe/.test(s)) { if (!pole) return {skip: 'An ordinary walk'}; type = 'polewalk'; }
-  else if (s === 'Workout') return {skip: 'Could be anything'};
+  else if (s === 'Workout' && !hiit) return {skip: 'Could be anything'};
   else type = 'other';
-  const easyName = has(/\b(easy|lugn|lugnt|återhämtning|recovery)\b/), hardName = has(/interval|tröskel|threshold|\btempo|vo2|laktat|fartlek|\bhiit|crossfit|\brace\b|\blopp/);
-  const hard = (rate != null && rate >= .8 && m >= 20) || (!easyName && (hardName || [1, 3, 11, 12].includes(a.w) || /HighIntensity/.test(s)));
+  const easyName = has(/\b(easy|lugn|lugnt|återhämtning|recovery)\b/), hardName = has(/interval|tröskel|threshold|\btempo|vo2|laktat|fartlek|\bhi+t\b|crossfit|\brace\b|\blopp/);
+  const hard = (rate != null && rate >= .8 && m >= 20) || (!easyName && (hardName || [1, 3, 11, 12].includes(a.w) || hiit));
   const long = (m >= 90 || a.w === 2) && !(type === 'polewalk' && rate != null && rate < .25);
-  return {type, level: hard ? 'hard' : long ? 'long' : 'easy', min: Math.max(5, Math.round(m / 5) * 5)};
+  return {type, hiit, level: hard ? 'hard' : long ? 'long' : 'easy', min: Math.max(5, Math.round(m / 5) * 5)};
 }
 
 const SV_KEY = PREFIX + 'strava', WEEK = 7 * DAY;
@@ -2156,15 +2162,31 @@ function svPrune() {
   /* what you confirmed stays as your own entry (type, minutes, level); the link to the Strava activity goes */
   const old = db.cardio.filter(c => c.sid && now - c.at > WEEK); if (old.length) { old.forEach(c => delete c.sid); save('cardio'); }
 }
+/* The watch runs during strength sessions too, so the same training can arrive twice: once from the app and once from Strava.
+   1. An activity that mostly lies inside a session logged here is that session.
+   2. HIIT without such a match belongs to a session the same day, one for each session. HIIT on a day without one is something else, so it is shown.
+   Returns {activity id: session title}. */
+function svTwins() {
+  const out = {}, len = a => a.m * 6e4, S = [...db.sessions, ...(db.active ? [db.active] : [])].filter(s => Date.now() - s.startedAt < 9 * DAY).map(s => {
+    const last = Math.max(s.startedAt, ...s.items.flatMap(i => i.sets.map(o => o.at || 0))), real = !s.endedAt || last - s.startedAt > 12e4;      /* a session added afterwards has no real clock times */
+    return {s, real, from: s.startedAt, to: real ? Math.min(s.endedAt || Date.now(), last + 45 * 6e4) : s.endedAt, taken: false}; });
+  const F = sv.feed.map(a => ({a, any: /Weight/.test(a.s) || !!readActivity(a).hiit}));
+  for (const {a, any} of F) for (const o of S) if (o.real) {
+    const both = Math.min(a.at + len(a), o.to) - Math.max(a.at, o.from), need = any ? Math.min(len(a), o.to - o.from) : len(a);
+    if (both > 0 && both >= need / 2) { out[a.i] = o.s.title; o.taken = true; break; } }
+  for (const {a, any} of F) if (any && !(a.i in out)) {
+    const o = S.filter(o => !o.taken && sameDay(o.from, a.at)).sort((x, y) => Math.abs(x.from - a.at) - Math.abs(y.from - a.at))[0]; if (o) { out[a.i] = o.s.title; o.taken = true; } }
+  return out;
+}
 /* already logged by hand the same day: do not count it twice */
 function svMatch() {
-  let hit = false;
-  for (const a of sv.feed) { if (sv.seen[a.i]) continue; const g = readActivity(a); if (g.skip) continue;
+  let hit = false; const twins = svTwins();
+  for (const a of sv.feed) { if (sv.seen[a.i] || a.i in twins) continue; const g = readActivity(a); if (g.skip) continue;
     const c = db.cardio.find(c => !c.sid && c.type === g.type && sameDay(c.at, a.at) && Math.abs(c.min - g.min) <= 15); if (c) { c.sid = a.i; sv.seen[a.i] = ['added', Date.now()]; hit = true; } }
   if (hit) save('cardio');
 }
-const svItem = a => ({a, id: a.i, ...readActivity(a), ...(sv.edits[a.i] ? {skip: null, ...sv.edits[a.i]} : {})});
-const svAll = () => sv.key ? sv.feed.filter(a => Date.now() - a.at < WEEK).map(svItem) : [];
+const svItem = (a, twins) => ({a, id: a.i, ...readActivity(a), ...(a.i in twins ? {skip: `Same training as ${esc(twins[a.i] || 'a session')} in the app`} : {}), ...(sv.edits[a.i] ? {skip: null, ...sv.edits[a.i]} : {})});
+const svAll = () => { if (!sv.key) return []; const t = svTwins(); return sv.feed.filter(a => Date.now() - a.at < WEEK).map(a => svItem(a, t)); };
 const svNew = () => svAll().filter(x => !x.skip && !sv.seen[x.id] && !db.cardio.some(c => c.sid === x.id)).sort((a, b) => b.a.at - a.a.at);
 const svLeft = () => svAll().filter(x => !db.cardio.some(c => c.sid === x.id) && (x.skip || sv.seen[x.id]?.[0] === 'left')).sort((a, b) => b.a.at - a.a.at);
 function svAdd(list) {
@@ -2175,10 +2197,11 @@ function svAdd(list) {
 }
 const svWhen = t => `${sameDay(t, Date.now()) ? 'today' : sameDay(t, addDays(Date.now(), -1)) ? 'yesterday' : fmtDate(t, {weekday: 'long'})} ${new Date(t).toLocaleTimeString('sv-SE', {hour: '2-digit', minute: '2-digit'})}`;
 const upper = s => s[0].toUpperCase() + s.slice(1);
-const svRow = x => `<button class="li" data-a="svOpen" data-v="${x.id}"><span class="dot" style="--wax:var(--green)"></span><div><strong>${CARDIO[x.type]}, ${mins(x.min * 6e4)}</strong><small>${LEVELS[x.level]}, ${svWhen(x.a.at)}. ${esc(x.a.n)}</small></div><span class="mute small">Change</span></button>`;
+const svRow = x => `<button class="li" data-a="svOpen" data-v="${x.id}"><span class="dot" style="--wax:var(--green)"></span><div><strong>${CARDIO[x.type]}, ${mins(x.min * 6e4)}</strong><small>${LEVELS[x.level]}, ${svWhen(x.a.at)}. ${esc(x.a.n)}${x.hiit ? '. Matches no session in the app' : ''}</small></div><span class="mute small">Change</span></button>`;
+const svCard = l => `<h3>New from Strava</h3><div class="list" style="margin-top:8px">${l.map(svRow).join('')}</div><button class="btn go" data-a="svAddAll">Add ${l.length === 1 ? 'it' : l.length}</button>`;
 function svNote() {
   const l = svNew(), out = [];
-  if (l.length) out.push(`<h3>New from Strava</h3><div class="list" style="margin-top:8px">${l.map(svRow).join('')}</div><button class="btn go" data-a="svAddAll">Add ${l.length === 1 ? 'it' : l.length}</button>`);
+  if (l.length) out.push(svCard(l));
   const days = sv.key && sv.at ? Math.floor((Date.now() - sv.at) / DAY) : 0, job = repo() ? `<a class="btn" href="${gh('actions/workflows/strava.yml')}" target="_blank" rel="noopener">Open the job on GitHub</a>` : '';
   if (sv.key && ['auth', 'scope'].includes(sv.err)) out.push(`<p>Strava wants a new approval before it shares your training again.</p><button class="btn" data-a="page" data-t="strava">Connect again</button>`);
   else if (days >= 3) out.push(`<p>Strava was last fetched ${days} days ago. Log by hand for now, and run the job on GitHub once to wake it up.</p>${job}`);
@@ -2218,7 +2241,7 @@ Object.assign(PAGES, {
     const bad = {none: 'Nothing has been fetched yet. Finish the steps below.', code: 'The file is there, but this code does not open it. The code here and HYBRID_CODE on GitHub must be the same.', auth: 'Strava wants a new approval. Do steps 5 and 6 again.', scope: 'Strava did not allow reading activities. Do step 5 again with every box ticked, then step 6. A Strava subscription is needed too.', strava: 'Strava did not answer the last time. The job tries again every hour.', net: 'Could not reach GitHub. Try again when you are online.'}[sv.err];
     const working = sv.at && !['none', 'code', 'auth', 'scope'].includes(sv.err), left = svLeft(), news = svNew();
     return `<div class="wrap">${top('Strava')}${bad ? `<div class="note warnbox" style="margin-bottom:14px"><p>${bad}</p></div>` : ''}
-      ${working ? `<p>${svStatus()}. New training shows up on Today and in the check-in.</p><button class="btn go" style="margin-top:14px" data-a="svCheck">Fetch now</button>
+      ${working ? `<p>${svStatus()}. New training shows up on Today, in History and in the check-in.</p><button class="btn go" style="margin-top:14px" data-a="svCheck">Fetch now</button>
         ${news.length ? `<section class="sec"><h2>New</h2><div class="list">${news.map(svRow).join('')}</div></section>` : ''}
         ${left.length ? `<section class="sec"><h2>Left out</h2><p class="mute small" style="margin-bottom:8px">Tap one to add it anyway.</p><div class="list">${left.map(x => `<button class="li" data-a="svOpen" data-v="${x.id}"><div><strong>${esc(x.a.n || x.a.s)}</strong><small>${x.skip ? x.skip : 'You left it out'}, ${svWhen(x.a.at)}, ${mins(x.a.m * 6e4)}</small></div>${I.plus}</button>`).join('')}</div></section>` : ''}<div class="sec">${code}</div>
         ${ui.svGuide ? svSteps() : `<button class="btn plain" style="margin-top:12px" data-a="svGuide">Show the set-up steps</button>`}` : `${code}${svSteps()}`}
@@ -2244,7 +2267,7 @@ function svDone(list) {
   toast(mine.length === 1 ? `${CARDIO[mine[0].type]}, ${mins(mine[0].min * 6e4)} added` : `${mine.length} added`, 'Undo', () => { const ids = mine.map(c => c.id); db.cardio = db.cardio.filter(c => !ids.includes(c.id)); mine.forEach(c => delete sv.seen[c.sid]); save('cardio'); svSave(); render(); });
 }
 /* in the check-in: shown with a guess, added when the session is built */
-const svCheckin = () => { const l = svNew(); return l.length ? `<h3>New from Strava</h3><p class="mute small">Right level? They are added when you build the session.</p>${l.map(x => `<div class="svci"><button data-a="svOpen" data-v="${x.id}"><strong>${CARDIO[x.type]}, ${mins(x.min * 6e4)}</strong><small>${upper(svWhen(x.a.at))}. ${esc(x.a.n)}</small></button>${segm('svLvl', Object.entries(LEVELS).map(([k, t]) => [x.id + ':' + k, t]), x.id + ':' + x.level)}</div>`).join('')}` : ''; };
+const svCheckin = () => { const l = svNew(); return l.length ? `<h3>New from Strava</h3><p class="mute small">Right level? They are added when you build the session.</p>${l.map(x => `<div class="svci"><button data-a="svOpen" data-v="${x.id}"><strong>${CARDIO[x.type]}, ${mins(x.min * 6e4)}</strong><small>${upper(svWhen(x.a.at))}. ${esc(x.a.n)}${x.hiit ? '. Matches no session in the app' : ''}</small></button>${segm('svLvl', Object.entries(LEVELS).map(([k, t]) => [x.id + ':' + k, t]), x.id + ':' + x.level)}</div>`).join('')}` : ''; };
 /* coming back from the approval page */
 function svReturn() {
   const q = new URLSearchParams(location.search); if (q.get('state') !== 'hybrid') return;
