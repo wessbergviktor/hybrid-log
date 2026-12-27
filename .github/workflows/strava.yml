@@ -1,0 +1,110 @@
+# Hybrid Log: fetches your own Strava activities once an hour.
+# The result is encrypted before it is saved, because this repository is public.
+# Keys live only in this repository's secrets: STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, HYBRID_CODE.
+name: Strava
+on:
+  schedule:
+    - cron: '23 4-21 * * *'
+  workflow_dispatch:
+    inputs:
+      code:
+        description: Approval code from the app (only when connecting)
+        required: false
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: strava
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch and encrypt
+        env:
+          CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          HYBRID_CODE: ${{ secrets.HYBRID_CODE }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cat > job.mjs <<'EOF'
+          import { execFileSync } from 'node:child_process';
+          import { webcrypto as wc } from 'node:crypto';
+          import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+          const E = process.env, BRANCH = 'strava-data', DAYS = 7;
+          const byHand = E.GITHUB_EVENT_NAME === 'workflow_dispatch';
+          const code = byHand ? String(JSON.parse(readFileSync(E.GITHUB_EVENT_PATH, 'utf8')).inputs?.code || '').trim() : '';
+          const say = m => console.log(m);
+          const stop = m => { console.log((byHand ? '::error::' : '::notice::') + m); process.exit(byHand ? 1 : 0); };
+          const id = (E.CLIENT_ID || '').trim(), secret = (E.CLIENT_SECRET || '').trim(), appCode = (E.HYBRID_CODE || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+          for (const [n, v] of [['STRAVA_CLIENT_ID', id], ['STRAVA_CLIENT_SECRET', secret], ['HYBRID_CODE', appCode]]) if (!v) stop(`The secret ${n} is missing. Add it under Settings, Secrets and variables, Actions.`);
+          if (!/^\d+$/.test(id)) stop('STRAVA_CLIENT_ID should be a number only.');
+          if (appCode.length !== 20) stop('HYBRID_CODE should be the 20 characters shown in the app.');
+
+          /* AES-GCM with a key made from a password */
+          const b64 = b => Buffer.from(b).toString('base64');
+          async function key(pass, salt) {
+            const k = await wc.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+            return wc.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 200000}, k, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+          }
+          async function lock(obj, pass, block) {
+            const salt = wc.getRandomValues(new Uint8Array(16)), iv = wc.getRandomValues(new Uint8Array(12));
+            const text = Buffer.from(JSON.stringify(obj)), padded = Buffer.alloc(Math.ceil((text.length + 1) / block) * block, 32); text.copy(padded);   /* same size whatever is inside */
+            return JSON.stringify({v: 1, salt: b64(salt), iv: b64(iv), data: b64(await wc.subtle.encrypt({name: 'AES-GCM', iv}, await key(pass, salt), padded))});
+          }
+          async function unlock(file, pass) {
+            const f = JSON.parse(file), u = s => new Uint8Array(Buffer.from(s, 'base64'));
+            return JSON.parse(Buffer.from(await wc.subtle.decrypt({name: 'AES-GCM', iv: u(f.iv)}, await key(pass, u(f.salt)), u(f.data))).toString());
+          }
+
+          /* the result is one single commit on its own branch, so the repository does not grow */
+          const remote = E.TEST_REMOTE || `${E.GITHUB_SERVER_URL}/${E.GITHUB_REPOSITORY}.git`;
+          const gitEnv = {...E, GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraheader', GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${b64(`x-access-token:${E.GITHUB_TOKEN}`)}`};
+          mkdirSync('data', {recursive: true});
+          const git = (...a) => execFileSync('git', a, {cwd: 'data', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe']}).toString();
+          git('init', '-q');
+          async function oldState() {
+            try { git('fetch', '-q', '--depth', '1', remote, BRANCH); } catch { return null; }
+            try { return await unlock(git('show', 'FETCH_HEAD:state.json'), secret); } catch { return null; }
+          }
+          async function save(feed, refresh) {
+            writeFileSync('data/strava.json', await lock({v: 1, at: Date.now(), ...feed}, appCode, 12000));
+            writeFileSync('data/state.json', await lock({refresh}, secret, 400));
+            git('checkout', '-q', '--orphan', 'new'); git('add', '-A');
+            git('-c', 'user.name=strava-job', '-c', 'user.email=strava-job@users.noreply.github.com', 'commit', '-q', '-m', 'Encrypted Strava data');
+            try { git('push', '-q', '--force', remote, `HEAD:refs/heads/${BRANCH}`); } catch { stop('Could not save to the repository. Check Settings, Actions, General: Actions must be allowed.'); }
+          }
+
+          const site = E.TEST_STRAVA || 'https://www.strava.com';
+          const bases = E.TEST_STRAVA ? [site + '/api/v3'] : [site + '/api/v3', 'https://api-v3.strava.com', 'https://www.api-v3.strava.com'];     /* Strava moves to a new address in 2027 */
+          async function ask(url, o = {}) {
+            for (let n = 0; ; n++) {
+              try { const r = await fetch(url, {...o, redirect: 'manual', signal: AbortSignal.timeout(20000)}); if (r.status < 500 || n === 2) return r; } catch (e) { if (n === 2) return {status: 0, ok: false}; }
+              await new Promise(r => setTimeout(r, E.TEST_STRAVA ? 10 : 5000 * (n + 1)));
+            }
+          }
+          const token = p => ask(site + '/oauth/token', {method: 'POST', body: new URLSearchParams({client_id: id, client_secret: secret, ...p})});
+
+          const state = await oldState();
+          if (!code && !state?.refresh) stop('Not connected yet. Run this job by hand with the approval code from the app.');
+          const t = await token(code ? {grant_type: 'authorization_code', code} : {grant_type: 'refresh_token', refresh_token: state.refresh});
+          if (!t.ok) {
+            if (code) stop('Strava did not accept the approval code. It works once and only for a short while. Get a new one in the app, and check the client ID and secret.');
+            if (t.status === 400 || t.status === 401) { await save({err: 'auth', items: []}, state.refresh); stop('Strava wants a new approval. Connect again from the app.'); }
+            stop('Strava did not answer. The job tries again next hour.');
+          }
+          const tok = await t.json(), refresh = tok.refresh_token || state?.refresh;
+
+          let r; const q = `/athlete/activities?per_page=60&after=${Math.floor(Date.now() / 1000) - DAYS * 86400}`;
+          for (const b of bases) { r = await ask(b + q, {headers: {Authorization: `Bearer ${tok.access_token}`}}); if (r.ok || [401, 403, 429].includes(r.status)) break; }
+          if (!r.ok) {
+            const scope = r.status === 401 || r.status === 403;
+            await save({err: scope ? 'scope' : 'strava', items: []}, refresh);      /* the new refresh token must be kept, the old one is dead */
+            stop(scope ? 'Strava did not allow reading activities. Approve again and leave every box ticked, and check that your subscription is active.' : 'Strava did not return any activities. The job tries again next hour.');
+          }
+          const items = (await r.json()).map(a => ({i: String(a.id), n: a.name || '', s: a.sport_type || a.type || '', at: Date.parse(a.start_date), m: Math.round((a.moving_time || a.elapsed_time || 0) / 60), t: !!a.trainer, r: a.suffer_score ?? null, w: a.workout_type ?? null}));
+          await save({items}, refresh);
+          say('Done. The app picks it up the next time you open it.');
+          EOF
+          node job.mjs
