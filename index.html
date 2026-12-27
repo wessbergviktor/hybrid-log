@@ -103,6 +103,9 @@ textarea.in{min-height:84px;resize:none;line-height:1.35}
 [aria-checked=true] .knob{background:var(--green);box-shadow:none}
 [aria-checked=true] .knob::after{transform:translateX(24px);background:var(--onwax)}
 
+.txtb{min-height:48px;padding:0 12px;font-weight:700;border-radius:12px}
+.li[disabled]{opacity:.5}
+
 /* lists */
 .list{border-top:1px solid var(--line)}
 .li{display:flex;align-items:center;gap:14px;width:100%;min-height:66px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -137,6 +140,8 @@ textarea.in{min-height:84px;resize:none;line-height:1.35}
 .week .t i+i{margin-left:-14px}
 .week .now{color:var(--ink);font-weight:700}
 .count{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.count b{font:44px/1 var(--num)}
+
+.week .t i.sick,.dot.sick{background:var(--bg);box-shadow:inset 0 0 0 4px var(--yellow),0 0 0 4px var(--bg)}.dot.sick{box-shadow:inset 0 0 0 4px var(--yellow)}
 
 /* session */
 #head{display:none;align-items:center;gap:6px;padding:calc(var(--top) + 6px) 8px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -250,6 +255,12 @@ textarea.in{min-height:84px;resize:none;line-height:1.35}
 .row.txt .v{text-align:left;padding:8px 10px 8px 0;line-height:1.3}.row.txt .v strong{font-weight:600}.row.txt .v em{font-size:16px;white-space:normal}
 .row.txt.done .v{color:var(--mute)}.row.txt .tin{width:42px;height:42px;font-size:21px}
 
+a.btn{text-decoration:none;color:inherit}a.btn.go{color:var(--onact)}a[aria-disabled]{opacity:.45}
+.code{font-weight:700;font-size:25px;letter-spacing:.05em;line-height:1.35;margin:6px 0;-webkit-user-select:text;user-select:text}.code.s{font-size:18px;letter-spacing:.02em;margin:10px 0 0;overflow-wrap:anywhere}
+ol.guide li>div{flex:1;min-width:0}ol.guide li{padding:18px 0}ol.guide b{color:var(--ink);overflow-wrap:anywhere}
+.svci{border-top:1px solid var(--line);padding:10px 0 14px}.svci>button{width:100%;padding:4px 0 10px}.svci strong{display:block;font-weight:600;font-size:18px}.svci small{color:var(--mute);font-size:15px}
+.note .list .li{min-height:58px}
+
 /* functional timer */
 #timer{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;flex-direction:column;padding:calc(var(--top) + 6px) 0 calc(var(--bot) + 14px)}
 #timer.on{display:flex}
@@ -316,8 +327,10 @@ ol.how li::before{content:counter(n);font:28px/1 var(--num);color:var(--yellow);
    hybrid.places    [{id, name, kit:[..], bells:{"16":1,"24":2}}]   1 = single, 2 = pair
    hybrid.exercises {custom:[exercise], edits:{id:{..}}, hidden:[id]}
    hybrid.sessions  [session], oldest first
-   hybrid.cardio    [{id, at, type, min, level:easy|hard|long, note}], oldest first
+   hybrid.cardio    [{id, at, type, min, level:easy|hard|long, note, sid: Strava id}], oldest first
+   hybrid.ill       [{id, from, to, fever, note}], oldest first. Days start at midnight, to = first well day, null = still ill
    hybrid.plan      stage 3: {phase, phases, cycleStart, tests, goals}
+   hybrid.strava    see part 7c. Not in backups, because it holds a code
    hybrid.active    the running session, saved on every change
 
    session {
@@ -329,12 +342,12 @@ ol.how li::before{content:counter(n);font:28px/1 var(--num);color:var(--yellow);
      warmup:  stage 2 [{name, done}]
      func:    stage 2 {format, minutes, blocks, rounds, rpe, hard, items:[{ex, name, reps, kg, bells}],
                run:{start, paused, rounds, step}, result:{rounds, extra, seconds, rpe}}
-     phase, deload:  stage 3
+     phase, deload:  what applied that day
    }
    Fields for later stages exist from the start and are null until used.
    ===================================================================== */
-const VERSION = '2.0.0', SCHEMA = 1, PREFIX = 'hybrid.';
-const KEYS = ['meta','profile','settings','places','exercises','sessions','cardio','plan','active'];
+const VERSION = '2.3.0', SCHEMA = 1, PREFIX = 'hybrid.';
+const KEYS = ['meta','profile','settings','places','exercises','sessions','cardio','ill','plan','active'];
 
 const DEFAULTS = {
   meta: () => ({schema: SCHEMA, created: Date.now(), lastExport: null}),
@@ -346,7 +359,7 @@ const DEFAULTS = {
     {id: 'gym', name: 'Gym', kit: KIT.map(k => k[0]), bells: Object.fromEntries(BELLS.map(b => [b, 2]))},
     {id: 'home', name: 'Home', kit: [], bells: {}}],
   exercises: () => ({custom: [], edits: {}, hidden: []}),
-  sessions: () => [], cardio: () => [],
+  sessions: () => [], cardio: () => [], ill: () => [],
   plan: () => ({phase: 'competition', phases: null, cycleStart: null, sickAt: null, minutes: 60, tests: [], goals: []}),
   active: () => null
 };
@@ -362,16 +375,17 @@ const PATTERNS = {hinge: 'Hinge', knee: 'Knee', pushH: 'Horizontal press', pushV
   pullV: 'Vertical pull', carry: 'Carry', core: 'Core', mobility: 'Mobility', cardio: 'Conditioning'};
 const UNITS = {reps: ['Reps','reps'], side: ['Reps per side','per side'], m: ['Metres','m'], mside: ['Metres per side','m/side'], s: ['Seconds','sec']};
 const LOADS = {total: 'Total weight', each: 'Weight per dumbbell', bell: 'Kettlebell', body: 'Bodyweight, plus added weight', none: 'No weight'};
-const CARDIO = {ski: 'Ski', rollerski: 'Roller ski', bike: 'Bike', run: 'Run', skierg: 'SkiErg', other: 'Other'};
+const CARDIO = {ski: 'Ski', rollerski: 'Roller ski', bike: 'Bike', run: 'Run', skierg: 'SkiErg', polewalk: 'Pole walk', other: 'Other'};
 const LEVELS = {easy: 'Easy', hard: 'Hard', long: 'Long'};
 
 /* =====================================================================
    2. EXERCISE LIBRARY
    fmt: E = EMOM/E2MOM, A = AMRAP/intervals/for time, K = quality circuit
    alt: two bells, but only one moves per rep
+   both: used as accessory and in the functional part, home: only picked where there is no barbell
    ===================================================================== */
 const x = (id, name, part, pat, zones, unit, load, kit, o = {}) =>
-  ({id, name, part, pat, zones, unit, load, kit, fmt: '', grip: false, tech: false, alt: false, two: '', start: 16, reps: 8, cue: '', ...o});
+  ({id, name, part, pat, zones, unit, load, kit, fmt: '', grip: false, tech: false, alt: false, two: '', both: false, home: false, start: 16, reps: 8, cue: '', ...o});
 /* first weight for a kettlebell exercise; the nearest lighter bell at the place is used */
 const START = {swing2: 24, goblet: 24, farmers: 24, highpull: 24, gorilla: 20, toetouch: 12, zpress: 12, hkpress: 12, windmill: 12, twists: 12, frankenstein: 12, chop: 12, halo: 12};
 const kb = (id, name, pat, zones, unit, fmt, o = {}) => x(id, name, 'functional', pat, zones, unit, 'bell', ['kettlebell'], {fmt, reps: 10, start: START[id] || 16, ...o});
@@ -387,9 +401,9 @@ const LIBRARY = [
   x('cablerow','Seated Cable Row','accessory',['pullH'],['upperback'],'reps','total',['cable']),
   x('straightarm','Straight-Arm Pulldown','accessory',['pullV'],['upperback'],'reps','total',['cable'],{reps: 10}),
   x('wchins','Weighted Chins','accessory',['pullV'],['upperback'],'reps','body',['bar'],{reps: 6}),
-  x('kbrow','KB Single-Arm Row','accessory',['pullH'],['upperback'],'side','bell',['kettlebell'],{fmt: 'EAK', start: 24, alt: true}),
-  x('pullover','KB Pullover','accessory',['pullV'],['upperback'],'reps','bell',['kettlebell'],{reps: 10, cue: 'On your back, bell over your chest. Lower it behind your head with nearly straight arms and pull it back.'}),
-  x('floorpress','KB Floor Press','accessory',['pushH'],['chest','shoulders'],'side','bell',['kettlebell']),
+  x('kbrow','KB Single-Arm Row','accessory',['pullH'],['upperback'],'side','bell',['kettlebell'],{fmt: 'EAK', start: 24, alt: true, both: true, home: true}),
+  x('pullover','KB Pullover','accessory',['pullV'],['upperback'],'reps','bell',['kettlebell'],{home: true, reps: 10, cue: 'On your back, bell over your chest. Lower it behind your head with nearly straight arms and pull it back.'}),
+  x('floorpress','KB Floor Press','accessory',['pushH'],['chest','shoulders'],'side','bell',['kettlebell'],{home: true}),
   x('bench','Bench Press','accessory',['pushH'],['chest','shoulders'],'reps','total',['barbell','bench','rack']),
 
   x('pushups','Push-Ups','functional',['pushH'],['chest','shoulders'],'reps','body',[],{fmt: 'EAK', reps: 10}),
@@ -504,7 +518,7 @@ function readBackup(text) {
   const okCar = c => id(c) && typeof c.at === 'number' && CARDIO[c.type] && LEVELS[c.level] && typeof c.min === 'number';
   const okEx = e => id(e) && typeof e.name === 'string' && PARTS[e.part] && UNITS[e.unit] && LOADS[e.load] && num(e.reps) && [e.pat, e.zones, e.kit].every(Array.isArray);
   const list = (l, ok) => Array.isArray(l) && l.every(ok);
-  if (!list(d.sessions, okSes) || !list(d.cardio, okCar) || (d.active && !okSes(d.active)) || (d.exercises && !list(d.exercises.custom || [], okEx)) || (d.places && !list(d.places, id)))
+  if (!list(d.sessions, okSes) || !list(d.cardio, okCar) || (d.active && !okSes(d.active)) || (d.ill && !list(d.ill, i => id(i) && typeof i.from === 'number' && num(i.to))) || (d.exercises && !list(d.exercises.custom || [], okEx)) || (d.places && !list(d.places, id)))
     throw new Error('The backup is damaged, so nothing was imported.');
   return {...f, data: d};
 }
@@ -544,21 +558,60 @@ function phaseAt(plan, event, now) {
   if (id === 'competition' && race != null && race < 0) { id = race >= -14 ? 'recovery' : 'muscle'; ended = race < -14; }
   return {id, race, ended};
 }
+/* Illness. Falling ill again within a week counts as the same spell. */
+function spells(ill) {
+  const out = [];
+  for (const i of [...ill].sort((a, b) => a.from - b.from)) {
+    const days = i.to == null ? 0 : Math.max(1, dayNo(i.to) - dayNo(i.from)), p = out.at(-1);
+    if (p && p.to != null && dayNo(i.from) - dayNo(p.to) <= 7) Object.assign(p, {to: i.to, days: p.days + days, fever: p.fever || !!i.fever, last: i}); else out.push({from: i.from, to: i.to, days, fever: !!i.fever, last: i});
+  }
+  return out;
+}
+/* The way back: 1-3 days = one light session, 4-7 days or fever = two, more than a week = two and nothing hard for seven days */
+function comeback(ill, sessions, now) {
+  const s = spells(ill.filter(i => i.from <= now)).at(-1); if (!s) return null;
+  if (s.to == null || s.to > now) return {open: true, from: s.last.from, fever: s.fever, days: s.days + dayNo(now) - dayNo(s.last.from) + 1, left: 0, light: 0, softUntil: null};
+  const light = s.days > 3 || s.fever ? 2 : 1, done = sessions.filter(x => x.startedAt >= s.to && x.startedAt < now && !sameDay(x.startedAt, s.last.from) && (x.items.some(i => workSets(i).length) || x.func?.result)).length;
+  const until = s.days > 7 ? addDays(s.to, 7) : null;
+  return {open: false, days: s.days, fever: s.fever, to: s.to, light, left: Math.max(0, light - done), nth: done + 1, softUntil: until && until > now ? until : null};
+}
+/* The last day of the current phase, if it has one */
+function phaseEnd(plan, event, now) {
+  const p = phaseAt(plan, event, now), day = n => addDays(new Date(now).setHours(12, 0, 0, 0), n);
+  if (p.ended) return null;
+  if (plan.phase === 'competition') return p.race == null ? null : day(p.id === 'recovery' ? p.race + 14 : p.race);
+  return plan.phaseUntil || null;
+}
+const PHASE_WEEKS = {muscle: 8, strength: 8, recovery: 2};
+/* What the exercise list no longer lets the coach do */
+function listGaps(lib, hidden) {
+  const l = lib.filter(e => !hidden.includes(e.id)), out = [], acc = l.filter(e => e.part === 'accessory' && isReps(e.unit)), fun = l.filter(inFunc);
+  const off = LIFTS.filter(id => !l.some(e => e.id === id && e.part === 'main')).map(id => LIFT_NAME[id]);
+  if (off.length === 3) out.push('No main lift is left, so the app cannot build a session at the gym.'); else if (off.length) out.push(`${off.join(' and ')} ${off.length > 1 ? 'are' : 'is'} out of the rotation.`);
+  if (!acc.some(e => hasPat(e, PULL) && !e.home)) out.push('No pull is left among your accessories, so press days have no accessory.');
+  if (!acc.some(e => hasPat(e, PRESS) && !e.home)) out.push('No press is left among your accessories.');
+  if (!fun.some(e => hasPat(e, PULL))) out.push('No pull is left for the functional part.');
+  if (!fun.some(e => e.pat.includes('core'))) out.push('No core exercise is left for the functional part.');
+  if (fun.length < 8) out.push(`Only ${fun.length} functional exercises are left, so the sessions will repeat themselves.`);
+  return out;
+}
 /* Three weeks up, one down, in calendar weeks. A week off or an illness starts the count again. */
-function cycleAt(plan, sessions, gap, now) {
+function cycleAt(plan, sessions, gap, now, ill = []) {
   let base = plan.cycleStart || weekStart(now);
+  for (const s of spells(ill)) if (s.to != null && s.days > 7 && s.to > base && s.to <= now) base = weekStart(s.to);
   for (const s of sessions) if (s.startedAt > base && s.startedAt <= now && ['rest', 'ill'].includes(s.checkin?.gap)) base = weekStart(s.startedAt);
   if (['rest', 'ill'].includes(gap) && now > base) base = weekStart(now);
   const n = Math.floor((dayNo(weekStart(now)) - dayNo(weekStart(base))) / 7);
   return n < 0 ? 0 : n % 4;                       /* 0, 1, 2 = build, 3 = recovery */
 }
-const mainOf = s => { const it = s.items.filter(i => i.part === 'main' && workSets(i).length).at(-1); if (!it) return null;
-  if (LIFTS.includes(it.ex)) return {lift: it.ex, kb: false, it}; const k = Object.keys(KB_MAIN).find(l => KB_MAIN[l] === it.ex); return k ? {lift: k, kb: true, it} : null; };
-/* Deadlift, press, squat, press. Follows what was done, never the calendar. A blocked leg lift keeps its turn. */
-function dueLift(sessions, withKb) {
-  const log = sessions.map(mainOf).filter(m => m && (withKb || !m.kb)), last = log.at(-1);
-  const leg = log.filter(m => m.lift !== 'military').at(-1)?.lift, nextLeg = leg === 'deadlift' ? 'squat' : 'deadlift';
-  return {due: !last ? 'deadlift' : last.lift === 'military' ? nextLeg : 'military', nextLeg};
+const liftOf = it => { if (LIFTS.includes(it.ex)) return {lift: it.ex, kb: false, it}; const k = LIFTS.find(l => KB_MAIN[l] === it.ex); return k ? {lift: k, kb: true, it} : null; };
+const mainOf = s => s.items.filter(i => i.part === 'main' && workSets(i).length).map(liftOf).filter(Boolean).at(-1) || null;
+/* Deadlift, press, squat, press. Follows what was done, never the calendar. A blocked leg lift keeps its turn.
+   on: the main lifts that are still in the exercise list. A lift that has been removed or moved leaves the rotation. */
+function dueLift(sessions, withKb, on = LIFTS) {
+  const log = sessions.map(mainOf).filter(m => m && (withKb || !m.kb)), last = log.at(-1), legs = on.filter(l => l !== 'military');
+  const leg = log.filter(m => m.lift !== 'military').at(-1)?.lift, nextLeg = legs.length === 2 ? (leg === 'deadlift' ? 'squat' : 'deadlift') : legs[0] || null, press = on.includes('military') ? 'military' : null;
+  return {due: !last || last.lift === 'military' ? nextLeg || press : press || nextLeg, nextLeg, on};
 }
 function setBalance(sessions, exOf, now) {
   let pull = 0, press = 0;
@@ -569,24 +622,26 @@ function setBalance(sessions, exOf, now) {
 /* st: {sessions, cardio, plan, profile, lib, places}, ci: the check-in answers */
 function coachContext(st, ci, placeId, now, o = {}) {
   const place = st.places.find(p => p.id === placeId) || st.places[0], byId = new Map(st.lib.map(e => [e.id, e]));
-  const past = st.sessions.filter(s => s.startedAt < now), ph = phaseAt(st.plan, st.profile.event, now), week = cycleAt(st.plan, past, ci.gap, now);
+  const past = st.sessions.filter(s => s.startedAt < now), ph = phaseAt(st.plan, st.profile.event, now), week = cycleAt(st.plan, past, ci.gap, now, st.ill), back = comeback(st.ill || [], past, now);
   const sore = ci.sore || {}, bells = Object.keys(place.bells).filter(k => place.bells[k]).map(Number).sort((a, b) => a - b), pairs = bells.filter(b => place.bells[b] === 2);
-  const ill = ci.gap === 'ill' || (st.plan.sickAt && !past.some(s => s.startedAt > st.plan.sickAt));
+  const ill = !!back && (back.open || back.left > 0) || (!back && ci.gap === 'ill');
   const form = ci.sick || ci.energy <= 1 ? 'red' : ci.energy === 2 || Object.values(sore).includes(2) || ill ? 'yellow' : 'green';
   const logged = st.cardio.some(c => c.level !== 'easy' && now >= c.at && now - c.at < 24 * HOUR), P = PHASES[ph.id];
   const hasKit = e => e.kit.every(k => k === 'kettlebell' ? bells.length : place.kit.includes(k)) && (e.two !== 'pair' || pairs.length > 0) && (e.two !== 'any' || bells.length > 1 || pairs.length > 0);
-  const funcs = past.filter(s => s.func?.result).reverse(), barbell = place.kit.includes('barbell');
+  const funcs = past.filter(s => s.func?.result).reverse(), barbell = place.kit.includes('barbell'), gone = id => !byId.has(id) || (st.hidden || []).includes(id);
+  const on = LIFTS.filter(l => barbell ? !gone(l) && byId.get(l).part === 'main' : !gone(KB_MAIN[l]));
   return {st, ci, now, place, bells, pairs, P, phase: ph.id, phaseEnded: ph.ended, race: ph.race, taper: ph.race != null && ph.race >= 0 && ph.race <= 14, raceWeek: ph.race != null && ph.race >= 0 && ph.race <= 6,
-    week, deload: week === 3 && !o.ignoreDeload, deloadWeek: week === 3, energy: ci.energy, sore, form, ill, near: logged || !!ci.next24, nearPast: logged, time: BUDGET[ci.minutes] ? ci.minutes : 60,
+    week, deload: week === 3 && !o.ignoreDeload, deloadWeek: week === 3, energy: ci.energy, sore, form, ill, back, soft: !!back?.softUntil, near: logged || !!ci.next24, nearPast: logged, time: BUDGET[ci.minutes] ? ci.minutes : 60,
     hardWeek: st.cardio.some(c => c.level === 'hard' && now >= c.at && now - c.at < 7 * DAY) || funcs.some(s => s.func.hard && now - s.startedAt < 7 * DAY),
     past, funcs, barbell, ex: id => byId.get(id), exOf: it => byId.get(it.ex) || {pat: [], zones: [], unit: 'reps', load: 'total', kit: []}, usable: e => !!e && !(st.hidden || []).includes(e.id) && hasKit(e),
-    ...dueLift(past, !barbell), seed: (o.seed || 0) * 7919 + past.length * 104729 + dayNo(now)};
+    ...dueLift(past, !barbell, on), seed: (o.seed || 0) * 7919 + past.length * 104729 + dayNo(now)};
 }
 
 /* ---------- main lift ---------- */
 const mainEx = (c, lift) => c.barbell ? lift : KB_MAIN[lift];
 function mainBlock(c, lift) {
   const ex = c.ex(mainEx(c, lift));
+  if (!c.on.includes(lift)) return 'off';
   if (!c.usable(ex)) return 'kit';
   if (lift !== 'military' && c.taper) return 'taper';
   if (lift !== 'military' && c.near) return 'near';
@@ -596,7 +651,7 @@ function mainBlock(c, lift) {
 function pickMain(c) {
   const other = c.nextLeg === 'deadlift' ? 'squat' : 'deadlift';
   const order = c.sore.upperback === 2 ? ['squat', 'deadlift', 'military'] : c.due === 'military' ? ['military', c.nextLeg, other] : [c.due, 'military', other];
-  return {lift: order.find(l => !mainBlock(c, l)) || null, why: mainBlock(c, c.due) || (c.sore.upperback === 2 && c.due === 'military' ? 'upperback' : null)};
+  return {lift: order.find(l => l && !mainBlock(c, l)) || null, why: (c.due && mainBlock(c, c.due)) || (c.sore.upperback === 2 && c.due === 'military' ? 'upperback' : null)};
 }
 
 /* ---------- weights ---------- */
@@ -607,11 +662,11 @@ const missed = (r, spec) => { const t = r.item.target || spec, m = topRpe(r.w); 
 function loadFor(c, ex, spec, cap, o = {}) {
   const since = c.st.profile.maxAt?.[ex.id] || 0, bell = ex.load === 'bell', max = c.st.profile.max?.[ex.id];
   const log = c.past.flatMap(s => s.items.filter(i => i.ex === ex.id && i.part !== 'functional' && (!bell || s.place === c.place.id)).map(item => ({s, item, w: workSets(item)}))).filter(r => r.w.length && r.s.startedAt > since).reverse();
-  const counted = log.filter(r => !lightDay(r.s)), last = counted[0], dbl = o.double, next = b => c.bells.find(k => k > b);
+  const counted = log.filter(r => !lightDay(r.s)), last = counted[0], dbl = o.double, have = ex.two === 'pair' ? c.pairs : c.bells, next = b => have.find(k => k > b);
   let kg, reps = dbl ? spec.lo : spec.hi, note = '';
   if (!last) {
     if (max) { kg = floor25(kgFor(max, spec.hi, spec.rpe[0])); note = `Starts at ${tidy(kg)} kg, from an estimated max of ${tidy(max)} kg.`; }
-    else if (bell) { kg = [...c.bells].reverse().find(b => b <= ex.start) ?? c.bells[0]; note = 'First time. Go up a bell if it feels easier than RPE 6.'; }
+    else if (bell) { kg = [...have].reverse().find(b => b <= ex.start) ?? have[0]; note = 'First time. Go up a bell if it feels easier than RPE 6.'; }
     else if (log[0]) { kg = usualKg(log[0].w); note = 'Same weight as last time.'; }
     else if (ex.load === 'body') { kg = 0; note = 'First time. Start without extra weight.'; }
     else { kg = null; note = 'First time. Pick a weight that feels like RPE 6.'; }
@@ -646,8 +701,8 @@ function loadFor(c, ex, spec, cap, o = {}) {
 
 /* ---------- accessories ---------- */
 function pickAccessories(c, lift, mainSets, turn) {
-  const B = BUDGET[c.time], fit = c.st.lib.filter(e => e.part === 'accessory' && c.usable(e) && !e.zones.some(z => c.sore[z] === 2));
-  const pool = c.barbell ? fit.filter(e => e.load !== 'bell') : fit;       /* kettlebell versions are for places without the gym's machines */
+  const B = BUDGET[c.time], fit = c.st.lib.filter(e => e.part === 'accessory' && isReps(e.unit) && c.usable(e) && !e.zones.some(z => c.sore[z] === 2));
+  const pool = c.barbell ? fit.filter(e => !e.home) : fit;       /* kettlebell versions are for places without the gym's machines */
   const lastAt = e => { for (let i = c.past.length - 1; i >= 0; i--) if (c.past[i].items.some(x => x.ex === e.id)) return c.past[i].startedAt; return c.now - 10 * DAY; };
   const age = new Map(pool.map((e, i) => [e.id, lastAt(e) + i])), pick = f => { const l = pool.filter(f).sort((a, b) => age.get(a.id) - age.get(b.id)); return l.length ? l[turn % l.length] : null; };
   const A = c.P.acc, plain = c.time === 75 ? A.sets[1] : A.sets[0], sets = c.deload ? Math.max(2, Math.min(plain, Math.round(plain * .6))) : plain, out = [];
@@ -666,8 +721,8 @@ function pickAccessories(c, lift, mainSets, turn) {
 }
 function accItem(c, e, sets) {
   const A = c.P.acc, cap = Math.min(A.rpe[1], c.form === 'yellow' ? 7 : 10, c.deload ? 7 : 10);
-  const spec = {...A, sets, ...(e.load === 'bell' ? {lo: Math.max(8, A.lo), hi: Math.max(12, A.hi)} : {})}, l = loadFor(c, e, spec, cap, {double: true});
-  return {ex: e.id, part: 'accessory', sets, reps: l.reps, kg: l.kg, lo: spec.lo, hi: spec.hi, rpe: cap, rpeHi: A.rpe[1], note: l.note};
+  const spec = {...A, sets, ...(e.load === 'bell' ? {lo: Math.max(8, A.lo), hi: Math.max(12, A.hi)} : e.load === 'body' && e.fmt ? {lo: Math.min(A.lo, e.reps)} : {})}, l = loadFor(c, e, spec, cap, {double: true});
+  return {ex: e.id, part: 'accessory', sets, reps: l.reps, kg: l.kg, lo: spec.lo, hi: spec.hi, rpe: cap, rpeHi: A.rpe[1], note: l.note, bells: e.two === 'pair' ? 2 : 1};
 }
 
 /* ---------- functional part ---------- */
@@ -675,7 +730,7 @@ const repSec = e => e.id.startsWith('swing') ? 2 : 3;
 const workSec = (e, r) => e.unit === 'reps' ? r * repSec(e) : e.unit === 'side' ? r * repSec(e) * 2 : e.unit === 'mside' ? r * 2 : r;
 const totalReps = (e, r) => isReps(e.unit) ? r * (e.unit === 'side' ? 2 : 1) : 0;
 function funcCap(c) {
-  return Math.min(c.P.func.rpe, c.form === 'yellow' || c.near || c.deload || c.taper ? 6 : 10, c.energy >= 4 && !c.hardWeek && c.P.func.rpe >= 8 ? 8 : 7);
+  return Math.min(c.P.func.rpe, c.form === 'yellow' || c.near || c.deload || c.taper ? 6 : 10, c.energy >= 4 && !c.hardWeek && !c.soft && c.P.func.rpe >= 8 ? 8 : 7);
 }
 const funcMinutes = c => Math.min(BUDGET[c.time].func, c.P.func.min, funcCap(c) <= 6 ? 12 : 99, c.deload || c.taper ? 10 : 99);
 function allowedFormats(c) {
@@ -695,7 +750,11 @@ function layout(format, n, M) {
   return {minutes: Math.min(M, 16), rounds: null};
 }
 function bellPlan(c, e) {
-  if (e.load !== 'bell') return {kg: 0, bells: 1, reps: null};
+  if (e.load !== 'bell') {      /* a barbell, cable or dumbbell exercise moved here: last time's weight, else 60 % of the usual one */
+    if (e.load !== 'total' && e.load !== 'each') return {kg: 0, bells: 1, reps: null};
+    const f = c.funcs.map(s => s.func.items.find(i => i.ex === e.id)).find(i => i?.kg), w = [...c.past].reverse().map(s => s.items.find(i => i.ex === e.id && workSets(i).length)).find(Boolean);
+    return {kg: f ? f.kg : w ? round25(usualKg(workSets(w)) * .6) : null, bells: 1, reps: null};
+  }
   const two = e.two === 'pair' || (e.id === 'farmers' && c.pairs.length), b = two ? c.pairs : c.bells;
   /* more reps first, then the next bell. Reps can also be held down by the 40-second rule or a hip limit: the same easy result twice counts as the top too. */
   const log = c.funcs.filter(s => s.place === c.place.id && s.func.format !== 'intervals').map(s => ({r: s.func.result.rpe, cap: s.func.rpe, i: s.func.items.find(i => i.ex === e.id)})).filter(o => o.i), [l0, l1] = log;
@@ -720,9 +779,13 @@ function fitReps(c, lift, combo, format, lay, cap) {
     if (format === 'circuit') return Math.max(2, Math.min(4, Math.floor(lay.minutes * 60 / (w + 20 * n))));
     if (format === 'fortime') return Math.max(2, Math.floor(lay.minutes * 45 / (w + 6 * n)));
     return Math.floor(lay.blocks.reduce((a, m) => a + m, 0) * 60 / (.85 * w + 6 * n)); };        /* AMRAP: the most rounds a fast day could give */
-  for (const [pat, limit] of [['hinge', HIP_CAP[lift]], ['knee', KNEE_CAP[lift]]]) {
-    const hit = items.filter(i => i.e.pat.includes(pat)); if (!hit.length || limit === Infinity) continue;
-    for (let g = 0; g < 40; g++) { const sum = rounds() * hit.reduce((a, i) => a + totalReps(i.e, i.r), 0); if (sum <= limit) break; if (format === 'intervals') return null; const b = hit.sort((x, y) => y.r - x.r)[0]; b.r--; if (b.r < (b.e.unit === 'side' ? 3 : 5) && !b.e.zones.some(z => c.sore[z] === 1) || b.r < 2) return null; }
+  /* fewer reps make a round shorter, which can mean more rounds, so both limits are checked again until neither is broken */
+  const limits = [['hinge', HIP_CAP[lift]], ['knee', KNEE_CAP[lift]]].map(([pat, max]) => ({max, hit: items.filter(i => i.e.pat.includes(pat))})).filter(l => l.hit.length && l.max !== Infinity);
+  const over = () => limits.find(l => rounds() * l.hit.reduce((a, i) => a + totalReps(i.e, i.r), 0) > l.max);
+  for (let l = over(), g = 0; l; l = over()) {
+    if (format === 'intervals' || ++g > 80) return null;
+    const b = l.hit.sort((x, y) => y.r - x.r)[0]; b.r--;
+    if (b.r < (b.e.unit === 'side' ? 3 : 5) && !b.e.zones.some(z => c.sore[z] === 1) || b.r < 2) return null;
   }
   const R = rounds(); if (R < 2) return null;
   return {items, rounds: R};
@@ -733,8 +796,9 @@ function orderCombo(l) {
   const go = (seq, rest) => !rest.length ? (circular(seq, clash) ? seq : null) : rest.reduce((f, e, i) => f || (clash(seq.at(-1), e) ? null : go([...seq, e], rest.filter((_, j) => j !== i))), null);
   return go([l[0]], l.slice(1));
 }
+const inFunc = e => !!e.fmt && (e.part === 'functional' || !!e.both);
 function funcPool(c, lift, format, taken = []) {
-  return c.st.lib.filter(e => e.fmt && e.fmt.includes(FORMATS[format][1]) && c.usable(e) && !taken.includes(e.id) && !e.zones.some(z => c.sore[z] === 2)
+  return c.st.lib.filter(e => inFunc(e) && e.fmt.includes(FORMATS[format][1]) && c.usable(e) && !taken.includes(e.id) && !e.zones.some(z => c.sore[z] === 2)
     && !(c.near && hasPat(e, ['hinge', 'knee'])) && !(lift === 'military' && e.pat.includes('pushV')) && !(e.tech && c.energy < 3) && !(e.id === 'chins' && taken.includes('wchins')));
 }
 function comboOk(c, lift, l) {
@@ -809,11 +873,12 @@ function estimate(p, time) {
 function generate(st, ci, placeId, now, o = {}) {
   const c = coachContext(st, ci, placeId, now, o), rest = (title, why, x = {}) => ({kind: 'rest', title, why, mobility: null, c, ...x});
   if (ci.sick === 'pain') return rest('No session today', ['Sharp pain is not something to train around.', 'See a doctor or a physiotherapist before you load it again.']);
-  if (ci.sick) return rest('No session today', ['Rest until you have been free of symptoms for at least a day.', 'Your first session back will be a light one, whatever your energy says.']);
+  if (ci.sick) return rest('No session today', ['Rest until you have been free of symptoms for at least a day, and never train with a fever.', 'Tap I’m well again on Today when you are, and the app plans the way back.']);
+  if (c.back?.open) return rest('No session while you are ill', ['Rest until you have been free of symptoms for at least a day.', 'Then tap I’m well again on Today, and the app plans the way back.']);
   if (ci.energy <= 1) return rest('Rest today', ['At energy 1 a strength session costs more than it gives.', 'If you still want to move, do the easy mobility below.'], {mobility: MOBILITY});
   if (c.raceWeek) return rest('No strength this week', [`${c.race === 0 ? 'Your event is today' : `Your event is ${c.race} day${c.race === 1 ? '' : 's'} away`}, and strength work now can only make you tired.`, 'Easy mobility is fine.'], {mobility: MOBILITY});
   const m = o.lift ? {lift: o.lift, why: null, chosen: true} : pickMain(c);
-  if (!m.lift) return rest('Rest or easy mobility today', [`None of the main lifts fit: ${LIFTS.map(l => { const b = mainBlock(c, l); return b === 'kit' ? `${LIFT_NAME[l]} needs equipment you don’t have here` : b === 'near' ? `${LIFT_NAME[l]} is too close to your hard or long session` : b === 'taper' ? `${LIFT_NAME[l]} is off until your event` : `${LIFT_NAME[l]} loads your sore ${soreName(b.slice(5))}`; }).join(', ')}.`, 'A day off now gives more than a session built around it.'], {mobility: MOBILITY});
+  if (!m.lift) return rest('Rest or easy mobility today', [`None of the main lifts fit: ${LIFTS.map(l => { const b = mainBlock(c, l); return b === 'off' ? `${LIFT_NAME[l]} is not among your main lifts` : b === 'kit' ? `${LIFT_NAME[l]} needs equipment you don’t have here` : b === 'near' ? `${LIFT_NAME[l]} is too close to your hard or long session` : b === 'taper' ? `${LIFT_NAME[l]} is off until your event` : `${LIFT_NAME[l]} loads your sore ${soreName(b.slice(5))}`; }).join(', ')}.`, 'A day off now gives more than a session built around it.'], {mobility: MOBILITY});
   const main = makeMain(c, m.lift), acc = o.acc || pickAccessories(c, m.lift, main.sets, o.seed || 0), superset = c.time === 30 && acc.length > 0;
   if (superset) acc.forEach(a => a.sets = main.sets);
   const func = makeFunc(c, m.lift, [main.ex, ...acc.map(a => a.ex)], o.func || {});
@@ -833,7 +898,7 @@ function explain(c, p, m) {
   else if (m.why === 'kit') out.push(`${due} was next, but the equipment is missing here, so it is ${now}.${kb}`);
   else out.push(`${due} was next, but it loads your sore ${soreName((m.why || '').slice(5)) || 'muscles'}, so it is ${now} today.${legs ? ` ${due} keeps its turn.` : ''}${kb}`);
   if (c.deload) out.push(`This is your recovery week: fewer sets and lighter weights${c.energy >= 4 ? `, also with energy ${c.energy}. That is when the last three weeks turn into strength` : ''}.`);
-  else if (c.ill) out.push(`First session after being ill, so it stays light even if you feel fine.`);
+  else if (c.ill) out.push(c.back?.light === 2 ? `Light session ${c.back.nth} of 2 after ${c.back.days === 1 ? 'a day' : c.back.days + ' days'} of illness${c.back.fever ? ' with fever' : ''}, even if you feel fine.` : 'First session after being ill, so it stays light even if you feel fine.');
   else if (c.form === 'yellow') out.push(c.energy === 2 ? 'Energy 2 means one set less, RPE 7 at most and a short functional part.' : `Very sore ${Object.keys(c.sore).filter(z => c.sore[z] === 2).map(soreName).join(' and ')} means one set less, RPE 7 at most and a short functional part.`);
   if (!p.acc.length) out.push(c.sore.upperback === 2 ? 'No accessory today: every pull would load your sore upper back, and nothing else gets longer to make up for it.' : 'No accessory fits today, so that part is skipped.');
   if (!p.func) out.push('Nothing is left for the functional part without breaking a rule, so it is skipped.');
@@ -843,6 +908,7 @@ function explain(c, p, m) {
     else if (p.func.hard) out.push(`Energy ${c.energy} and no intervals the last seven days: the ${f} is this week’s hard work.`);
     else if (c.near && !c.deload) out.push('The functional part is easy and leaves your hips and knees alone.');
     else if (c.form === 'green' && !c.deload && c.P.func.rpe <= 7 && c.energy >= 4) out.push(`The functional part stops at RPE ${p.func.rpe}. In this phase the hard work belongs to your conditioning.`);
+    else if (c.form === 'green' && !c.deload && c.energy >= 4 && c.soft && c.P.func.rpe >= 8) out.push('You were ill for more than a week, so nothing hard for seven days after you got well.');
     else if (c.form === 'green' && !c.deload && c.energy >= 4 && c.hardWeek) out.push('You have already gone hard once in the last seven days, so the functional part stops at RPE 7.');
     else if (c.time - p.minutes >= 12) out.push(`About ${p.minutes} minutes is enough today. The rest of your ${c.time} is not needed.`);
   }
@@ -864,6 +930,7 @@ function mainCost(c, lift) {
   const b = mainBlock(c, lift);
   if (b === 'near') return 'Heavy legs within 24 hours of a hard or long session take quality from both.';
   if (b === 'taper') return 'Heavy legs this close to your event will still be in them at the start.';
+  if (b === 'off') return 'Not among your main lifts any more.';
   if (b === 'kit') return 'Needs equipment you don’t have here.';
   if (b) return `Your ${soreName(b.slice(5))} is very sore. Loading it now delays recovery.`;
   return lift === c.due ? 'No cost. It is next in the rotation.' : `${LIFT_NAME[c.due]} waits one more session.`;
@@ -900,10 +967,11 @@ function funcCosts(c, lift, f) {
 }
 function formatCost(c, format, minutes) {
   const M = funcMinutes(c), cap = funcCap(c);
-  if (HARD.includes(format) && cap < 8) return c.near ? 'Going hard this close to a hard or long session takes quality from both.' : c.deload ? 'Going hard in a recovery week eats the recovery.' : c.P.func.rpe < 8 ? 'Going hard here costs you one of the week’s conditioning sessions.' : c.hardWeek ? 'A second hard session within seven days.' : 'Harder than today’s energy calls for.';
+  if (HARD.includes(format) && cap < 8) return c.ill || c.soft ? ILL_COST : c.near ? 'Going hard this close to a hard or long session takes quality from both.' : c.deload ? 'Going hard in a recovery week eats the recovery.' : c.P.func.rpe < 8 ? 'Going hard here costs you one of the week’s conditioning sessions.' : c.hardWeek ? 'A second hard session within seven days.' : 'Harder than today’s energy calls for.';
   if (minutes > M) return `${minutes} minutes is ${minutes - M} more than today’s limit, and you feel it in the next session.`;
   return 'No cost. It fits today’s limits.';
 }
+const ILL_COST = 'Going hard this soon after being ill can set you back by weeks.';
 const DELOAD_COST = 'You lose the recovery that turns the last three weeks into strength.';
 
 /* ---------- functional clock: everything follows from elapsed time ---------- */
@@ -931,7 +999,7 @@ function funcState(f, ms) {
 function funcTotals(f, exOf) {
   if (!f?.result) return {reps: 0, vol: 0};
   let reps = 0, vol = 0, extra = f.result.extra || 0;
-  for (const i of f.items) { const e = exOf(i), one = totalReps(e, i.reps), x = isReps(e.unit) ? Math.min(extra, one) : 0; extra -= x; const r = one * (f.result.rounds || 0) + x; reps += r; vol += r * (i.kg || 0) * (i.bells === 2 && !e.alt ? 2 : 1); }
+  for (const i of f.items) { const e = exOf(i), one = totalReps(e, i.reps), x = isReps(e.unit) ? Math.min(extra, one) : 0; extra -= x; const r = one * (f.result.rounds || 0) + x; reps += r; vol += r * (i.kg || 0) * (e.load === 'each' || (i.bells === 2 && !e.alt) ? 2 : 1); }
   return {reps, vol};
 }
 
@@ -974,6 +1042,12 @@ function normalise() {
   p.max = {...DEFAULTS.profile().max, ...p.max}; p.maxAt ||= {};
   if (p.max.military == null && p.press?.kg && p.press.reps) p.max.military = Math.round(e1rm(p.press.kg, p.press.reps, p.press.rpe || 10));
   pl.phase ||= 'competition'; pl.minutes ||= 60;
+  if (PHASE_WEEKS[pl.phase] && !pl.phaseUntil) pl.phaseUntil = addDays(now, PHASE_WEEKS[pl.phase] * 7);
+  if (pl.sickAt) {               /* illness logged in an earlier version */
+    const day = new Date(pl.sickAt).setHours(0, 0, 0, 0);
+    if (!db.ill.length) { db.ill.push({id: uid(), from: day, to: db.sessions.some(s => s.startedAt > pl.sickAt) ? addDays(day, 1) : null, fever: false, note: ''}); }
+    pl.sickAt = null;
+  }
   if (!pl.cycleStart) pl.cycleStart = new Date(now).getDay() === 1 ? weekStart(now) : addDays(weekStart(now), 7);
 }
 function save(...keys) {
@@ -1082,7 +1156,7 @@ function setsText(ex, item) {
   return w.map(s => setText(ex, item, s)).join(', ');
 }
 
-const ui = {tab: 'today', page: null, log: false, editId: null, rpeFor: null, just: null, hist: 'all', lib: 'all', q: '', showHidden: false, update: null, months: 4};
+const ui = {tab: 'today', page: null, log: false, editId: null, rpeFor: null, just: null, hist: 'all', lib: 'all', q: '', showHidden: false, sel: null, update: null, months: 4};
 let sheet = null, toastT = 0, undoFn = null;
 const session = () => ui.editId ? db.sessions.find(s => s.id === ui.editId) : db.active;
 function saveSession() { if (ui.editId) { dirty(); save('sessions'); } else save('active'); }
@@ -1109,7 +1183,7 @@ function closeSheet() { const s = sheet; sheet = null; document.documentElement.
 let lastRoute = '';
 function render() {
   const root = document.documentElement, main = $('#main');
-  const setup = !db.profile.done && !ui.log;
+  const setup = !db.profile.done && !ui.log && ui.page?.t !== 'strava';
   root.dataset.theme = db.settings.theme;
   $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
   root.classList.toggle('logging', ui.log && !!session()); root.classList.toggle('setup', setup);
@@ -1135,7 +1209,7 @@ function viewSetup() {
     <p style="margin-top:12px">Safari and the home screen app store data separately. Anything you log here in Safari will not show up in the app.</p>
     <ol class="how"><li>Tap Share in Safari. It may sit under the ••• button.</li><li>Choose Add to Home Screen.</li><li>Close Safari and open Hybrid Log from its icon.</li></ol>
     <button class="btn plain" data-a="skipGate">Use it in Safari anyway</button></div>`;
-  if (!p.step) return `<div class="wrap"><h1>Hybrid Log</h1><p style="margin:12px 0 26px">Five short questions so your first weights make sense. Your answers stay on this phone, and you can change them later in Settings.</p>
+  if (!p.step) return `<div class="wrap"><h1>Hybrid Log</h1><p style="margin:12px 0 26px">Five short questions, asked only once. They make your first weights fit. Your answers stay on this device, and you can change them later in Settings.</p>
     <div class="stack"><button class="btn go" data-a="step" data-d="1">Get started</button><button class="btn plain" data-a="import">I have a backup to import</button></div></div>`;
   const s = STEPS[p.step - 1], last = p.step === STEPS.length;
   return `<div class="wrap"><div class="track" role="img" aria-label="Step ${p.step} of ${STEPS.length}">${STEPS.map((_, i) => `<i class="${i < p.step ? 'on' : ''}"></i>`).join('')}</div>
@@ -1178,17 +1252,17 @@ const TABS = {
     return `<div class="wrap"><p class="mute">${fmtDate(now, {weekday: 'long', day: 'numeric', month: 'long'})}</p>
       ${notices()}
       ${db.active ? `<h1 style="margin-bottom:14px">You have a session running</h1><button class="btn go" data-a="openLog">Continue session</button>`
-      : `<h1>Where are you training?</h1>${statusLine(now)}<div class="where">${db.places.map(p => `<button data-a="start" data-v="${esc(p.id)}">${placeIcon(p.id)}<strong>${esc(p.name)}</strong></button>`).join('')}</div>`}
+      : illNow() ? viewIll(now) : `<h1>Where are you training?</h1>${statusLine(now)}<div class="where">${db.places.map(p => `<button data-a="start" data-v="${esc(p.id)}">${placeIcon(p.id)}<strong>${esc(p.name)}</strong></button>`).join('')}</div><button class="btn plain" style="margin-top:10px" data-a="illSheet">I’m ill</button>`}
       <section class="sec"><h2>This week</h2>
         <div class="count"><b>${n}</b><span class="mute">of ${db.profile.maxSessions} sessions${minutes ? ', ' + mins(minutes * 60000) : ''}</span></div>
         <div class="week">${Array.from({length: 7}, (_, i) => { const d = addDays(ws, i), S = w.str.filter(s => sameDay(s.startedAt, d)), C = w.car.filter(c => sameDay(c.at, d));
-          return `<div class="${sameDay(d, now) ? 'now' : ''}"><span class="t">${S.map(() => '<i style="--wax:var(--red)"></i>').join('')}${C.map(() => '<i style="--wax:var(--green)"></i>').join('')}</span>${fmtDate(d, {weekday: 'short'})}</div>`; }).join('')}</div>
-        <p class="mute small" style="margin-top:12px"><span class="dot" style="--wax:var(--red);display:inline-block;vertical-align:-2px"></span> Strength &ensp;<span class="dot" style="--wax:var(--green);display:inline-block;vertical-align:-2px"></span> Conditioning</p>
+          return `<div class="${sameDay(d, now) ? 'now' : ''}"><span class="t">${S.map(() => '<i style="--wax:var(--red)"></i>').join('')}${C.map(() => '<i style="--wax:var(--green)"></i>').join('')}${illOn(d) ? '<i class="sick"></i>' : ''}</span>${fmtDate(d, {weekday: 'short'})}</div>`; }).join('')}</div>
+        <p class="mute small" style="margin-top:12px"><span class="dot" style="--wax:var(--red);display:inline-block;vertical-align:-2px"></span> Strength &ensp;<span class="dot" style="--wax:var(--green);display:inline-block;vertical-align:-2px"></span> Conditioning${Array.from({length: 7}, (_, i) => addDays(ws, i)).some(illOn) ? ' &ensp;<span class="dot sick" style="display:inline-block;vertical-align:-2px"></span> Ill' : ''}</p>
         <button class="btn" style="margin-top:14px" data-a="cardio">${I.plus}Log conditioning</button></section>
       ${recent.length && !db.active ? `<section class="sec"><h2>Repeat an old one</h2><div class="list">${recent.map(s => `<button class="li" data-a="repeat" data-v="${s.id}"><div><strong>${esc(s.title)}</strong><small>${ago(s.startedAt)}, ${esc(s.items.map(i => exOf(i).name).slice(0, 4).join(', '))}</small></div>${I.next}</button>`).join('')}</div></section>` : ''}</div>`;
   },
   history() {
-    const all = [...(ui.hist !== 'cardio' ? db.sessions.map(s => ({t: s.startedAt, s})) : []), ...(ui.hist !== 'strength' ? db.cardio.map(c => ({t: c.at, c})) : [])].sort((a, b) => b.t - a.t);
+    const all = [...(ui.hist !== 'cardio' ? db.sessions.map(s => ({t: s.startedAt, s})) : []), ...(ui.hist !== 'strength' ? db.cardio.map(c => ({t: c.at, c})) : []), ...(ui.hist === 'all' ? db.ill.map(i => ({t: i.from, i})) : [])].sort((a, b) => b.t - a.t);
     const months = []; for (const r of all) { const m = fmtDate(r.t, {month: 'long', year: 'numeric'}); if (months.at(-1)?.m !== m) months.push({m, rows: []}); months.at(-1).rows.push(r); }
     const flags = pastFlags();
     return `<div class="wrap"><h1 style="margin-bottom:14px">History</h1><div class="seg">${[['all', 'All'], ['strength', 'Strength'], ['cardio', 'Conditioning']].map(([k, l]) => `<button data-a="histF" data-v="${k}" aria-pressed="${ui.hist === k}">${l}</button>`).join('')}</div>
@@ -1196,16 +1270,18 @@ const TABS = {
       ${months.slice(0, ui.months).map(m => `<section class="sec"><h2>${m.m}</h2><div class="list">${m.rows.map(r => {
         const day = `<span class="day"><b>${new Date(r.t).getDate()}</b><small>${fmtDate(r.t, {weekday: 'short'})}</small></span>`;
         if (r.c) return `<button class="li" data-a="cardioEdit" data-v="${r.c.id}">${day}<span class="dot" style="--wax:var(--green)"></span><div><strong>${CARDIO[r.c.type]}, ${mins(r.c.min * 60000)}</strong><small>${LEVELS[r.c.level]}${r.c.note ? '. ' + esc(r.c.note) : ''}</small></div></button>`;
+        if (r.i) return `<button class="li" data-a="illSheet" data-v="${r.i.id}">${day}<span class="dot sick"></span><div><strong>Ill, ${plural(illDays(r.i), 'day')}</strong><small>${r.i.to == null ? 'Still ill' : `Well since ${fmtDate(r.i.to, {day: 'numeric', month: 'long'})}`}${r.i.fever ? ', with fever' : ''}${r.i.note ? '. ' + esc(r.i.note) : ''}</small></div></button>`;
         const t = sessionTotals(r.s, exOf), pr = r.s.items.reduce((a, i) => a + i.sets.filter(s => flags[s.id] === 'pr').length, 0);
         return `<button class="li" data-a="page" data-t="session" data-v="${r.s.id}">${day}<span class="dot" style="--wax:var(--red)"></span><div><strong>${esc(r.s.title)}</strong><small>${esc(placeOf(r.s.place).name)}, ${mins(r.s.endedAt - r.s.startedAt)}${t.vol ? ', ' + big(t.vol) + ' kg' : ''}</small></div>${pr ? `<span class="tagpr">${pr} PR</span>` : ''}</button>`;
       }).join('')}</div></section>`).join('')}
       <div class="stack sec">${months.length > ui.months ? `<button class="btn" data-a="moreMonths">Show older</button>` : ''}<button class="btn plain" data-a="past">${I.plus}Add a past session</button></div></div>`;
   },
   exercises() {
-    return `<div class="wrap"><div style="display:flex;align-items:center;margin-bottom:12px"><h1 style="flex:1">Exercises</h1><button class="icb" data-a="page" data-t="exEdit" aria-label="Add exercise" style="color:var(--ink)">${I.plus}</button></div>
+    return `<div class="wrap"><div style="display:flex;align-items:center;margin-bottom:12px"><h1 style="flex:1">${ui.sel ? 'Edit list' : 'Exercises'}</h1>${ui.sel ? '' : `<button class="icb" data-a="page" data-t="exEdit" aria-label="Add exercise" style="color:var(--ink)">${I.plus}</button>`}<button class="txtb" data-a="editList">${ui.sel ? 'Done' : 'Edit'}</button></div>
+      ${ui.sel ? '<p class="mute" style="margin-bottom:12px">Pick one or more, then move or remove them.</p>' : listGaps(library(), db.exercises.hidden).map(g => `<div class="note warnbox" style="margin:0 0 12px"><p>${esc(g)}</p></div>`).join('')}
       <input class="in" id="q" type="search" placeholder="Search" value="${esc(ui.q)}" autocomplete="off" aria-label="Search exercises">
       <div class="seg" style="margin-top:10px">${[['all', 'All'], ['main', 'Main'], ['accessory', 'Accessory'], ['functional', 'Functional']].map(([k, l]) => `<button data-a="libF" data-v="${k}" aria-pressed="${ui.lib === k}">${l}</button>`).join('')}</div>
-      <div id="lib">${libList()}</div></div>`;
+      <div id="lib">${libList()}</div>${ui.sel ? `<div class="dock pair"><button class="btn" data-a="removeSel" ${ui.sel.length ? '' : 'disabled'}>Remove</button><button class="btn go" data-a="moveSel" ${ui.sel.length ? '' : 'disabled'}>${ui.sel.length ? `Move ${ui.sel.length}` : 'Move'}</button></div>` : ''}</div>`;
   },
   settings() {
     const s = db.settings, m = db.meta;
@@ -1219,6 +1295,7 @@ const TABS = {
         ${link('phase', 'Training plan', planText(Date.now()))}${link('step', 'Goals', esc(db.profile.event.name || 'No event set'), 'goal')}${link('step', 'Starting lifts', 'Your estimated max in each lift', 'lifts')}</div></section>
       <section class="sec"><h2>Places and equipment</h2><div class="list">${db.places.map(p => link('place', esc(p.name), `${plural(bellsAt(p).length, 'kettlebell weight')}, ${p.kit.length ? plural(p.kit.length, 'other item') : 'nothing else'}`, p.id)).join('')}</div>
         <button class="btn plain" style="margin-top:12px" data-a="addPlace">${I.plus}Add a place</button></section>
+      <section class="sec"><h2>Conditioning</h2><div class="list">${link('strava', 'Strava', svStatus())}</div></section>
       <section class="sec"><h2>Rest timer</h2>${[['main', 'Main lift'], ['accessory', 'Accessory'], ['functional', 'Functional'], ['warmup', 'Warm-up set']].map(([k, l]) => stepper(l, s.rest[k] ? clock(s.rest[k] * 1000) : 'Off', 'rest', k)).join('')}</section>
       <section class="sec"><h2>During a session</h2>${toggle('set', 'sound', 'Sound when rest is over', 'Plays over your music. The mute switch silences it.', s.sound)}
         ${toggle('set', 'awake', 'Keep the screen on', 'wakeLock' in navigator ? '' : 'This browser can’t do it, so set Auto-Lock to a longer time.', s.awake)}
@@ -1233,16 +1310,17 @@ function notices() {
   if (!storageOK) out.push('<p><strong>This browser blocks storage.</strong> Nothing you log will be saved. Leave private mode, or open the app from your home screen.</p>');
   if (ui.update) out.push(`<p>A new version is ready. Your log stays as it is.</p><button class="btn go" data-a="update">Restart the app</button>`);
   if (days >= 14) out.push(`<p>${db.meta.lastExport ? `Your last backup is ${days} days old.` : 'You have not made a backup yet.'} If the phone is lost, so is the log.</p><button class="btn" data-a="export">Export a backup</button>`);
+  out.push(...svNote());
   return `<div class="stack" style="margin:12px 0 18px">${out.map(o => `<div class="note">${o}</div>`).join('')}</div>`;
 }
 function libList() {
   const q = ui.q.trim().toLowerCase(), rows = library().filter(e => (ui.lib === 'all' || e.part === ui.lib) && e.name.toLowerCase().includes(q));
   const vis = rows.filter(e => !hidden(e.id)), hid = rows.filter(e => hidden(e.id));
   const fh = e => { const f = funcHistory(e.id)[0]; return f ? `${FORMATS[f.f.format][0]}, ${esc(amount(e, f.i))}, ${ago(f.s.startedAt)}` : 'Not logged yet'; };
-  const row = e => { const h = history(e.id)[0]; return `<button class="li ${hidden(e.id) ? 'off' : ''}" data-a="page" data-t="exercise" data-v="${esc(e.id)}"><span class="dot" style="${wax(e.part)}"></span><div><strong>${esc(e.name)}</strong><small>${h ? `${esc(setsText(e, h.item))}, ${ago(h.s.startedAt)}` : fh(e)}</small></div>${I.next}</button>`; };
+  const row = e => { const h = history(e.id)[0]; if (ui.sel) return `<button class="pick" style="${wax(e.part)}" data-a="selEx" data-v="${esc(e.id)}" aria-pressed="${ui.sel.includes(e.id)}"><i>${ui.sel.includes(e.id) ? I.check : ''}</i><span>${esc(e.name)}</span></button>`; return `<button class="li ${hidden(e.id) ? 'off' : ''}" data-a="page" data-t="exercise" data-v="${esc(e.id)}"><span class="dot" style="${wax(e.part)}"></span><div><strong>${esc(e.name)}</strong><small>${h ? `${esc(setsText(e, h.item))}, ${ago(h.s.startedAt)}` : fh(e)}</small></div>${I.next}</button>`; };
   return `${Object.keys(PARTS).map(p => { const r = vis.filter(e => e.part === p); return r.length ? `<section class="sec"><h2>${PARTS[p][0]}</h2><div class="list">${r.map(row).join('')}</div></section>` : ''; }).join('')}
     ${!rows.length ? `<p style="margin:24px 0">No exercise matches “${esc(ui.q)}”. Add it with the plus sign.</p>` : ''}
-    ${hid.length ? `<section class="sec"><button class="btn plain" data-a="showHidden">${ui.showHidden ? 'Close hidden' : 'Show hidden'} (${hid.length})</button>${ui.showHidden ? `<div class="list" style="margin-top:12px">${hid.map(row).join('')}</div>` : ''}</section>` : ''}`;
+    ${hid.length && !ui.sel ? `<section class="sec"><button class="btn plain" data-a="showHidden">${ui.showHidden ? 'Close removed' : 'Show removed'} (${hid.length})</button>${ui.showHidden ? `<div class="list" style="margin-top:12px">${hid.map(e => `<div class="li off"><div><strong>${esc(e.name)}</strong><small>${PARTS[e.part][0]}</small></div><button class="txtb" data-a="putBack" data-v="${esc(e.id)}">Put back</button></div>`).join('')}</div>` : ''}</section>` : ''}`;
 }
 
 /* ---------- pages inside a tab ---------- */
@@ -1271,7 +1349,7 @@ const PAGES = {
         ${!est && ['total', 'each'].includes(e.load) ? '<p class="mute small" style="margin-top:8px">Fill in RPE on a set to get an estimated max.</p>' : ''}</section>
       <section class="sec"><h2>History</h2><div class="list">${h.slice(0, 40).map(r => `<button class="li" data-a="page" data-t="session" data-v="${r.s.id}"><div><strong>${esc(setsText(e, r.item))}</strong><small>${fmtDate(r.s.startedAt, {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'})}${workSets(r.item).some(s => s.rpe) ? ', RPE ' + workSets(r.item).map(s => s.rpe ?? '–').join(', ') : ''}</small></div>${workSets(r.item).some(s => flags[s.id] === 'pr') ? '<span class="tagpr">PR</span>' : ''}</button>`).join('')}</div></section>`
       : funcHistory(v).length ? '' : '<p style="margin-top:24px">Not logged yet. Your sets and records will show up here.</p>'}${funcHistoryList(e)}
-      <div class="stack sec"><button class="btn" data-a="page" data-t="exEdit" data-v="${esc(v)}">Edit exercise</button><button class="btn plain" data-a="hide" data-v="${esc(v)}">${hidden(v) ? 'Show in lists again' : 'Hide from lists'}</button></div></div>`;
+      <div class="stack sec"><button class="btn" data-a="page" data-t="exEdit" data-v="${esc(v)}">Edit exercise</button>${hidden(v) ? `<button class="btn go" data-a="putBack" data-v="${esc(v)}">Put back in the list</button>` : `<button class="btn" data-a="moveOne" data-v="${esc(v)}">Move to another category</button><button class="btn warn" data-a="removeOne" data-v="${esc(v)}">Remove from the list</button>`}</div></div>`;
   },
   exEdit({v}) {
     const d = ui.draft ||= v ? structuredClone(exById(v)) : {id: null, name: '', part: 'accessory', pat: [], zones: [], unit: 'reps', load: 'total', kit: [], fmt: '', grip: false, tech: false, alt: false, reps: 8, cue: ''};
@@ -1475,7 +1553,7 @@ function finishSheet() {
       <label class="field" style="margin-top:16px"><span>Note</span><textarea class="in" data-sn>${esc(s.note)}</textarea></label><button class="btn warn" data-a="discard">Discard session</button>`,
       foot: `<button class="btn go" data-a="saveFinish">Save session</button>`}; }, {st});
 }
-function confirmSheet(title, text, yes, fn, no = 'Cancel') { openSheet(() => ({title, body: `<p>${text}</p>`, foot: `<div class="pair"><button class="btn plain" data-a="closeSheet">${no}</button><button class="btn go" data-a="yes">${yes}</button></div>`}), {fn}); }
+function confirmSheet(title, text, yes, fn, no = 'Cancel', advise = false) { openSheet(() => ({title, body: `<p>${text}</p>`, foot: `<div class="pair"><button class="btn ${advise ? 'go' : 'plain'}" data-a="closeSheet">${no}</button><button class="btn ${advise ? 'plain' : 'go'}" data-a="yes">${yes}</button></div>`}), {fn}); }
 function cardioSheet(id) {
   const c0 = id && db.cardio.find(c => c.id === id);
   const st = c0 ? {...c0, when: 'set'} : {type: null, min: null, at: Date.now(), level: null, note: ''};
@@ -1510,15 +1588,16 @@ const hasUndo = () => localStorage.getItem(PREFIX + 'beforeImport') != null;
 function applyImport(d, merge) {
   try { localStorage.setItem(PREFIX + 'beforeImport', JSON.stringify(Object.fromEntries(KEYS.map(k => [k, db[k]])))); } catch (e) { return toast('Not enough storage to import safely. Nothing was changed.'); }
   if (merge) {
-    db.sessions = mergeById(db.sessions, d.sessions, 'startedAt'); db.cardio = mergeById(db.cardio, d.cardio, 'at');
+    db.sessions = mergeById(db.sessions, d.sessions, 'startedAt'); db.cardio = mergeById(db.cardio, d.cardio, 'at'); db.ill = mergeById(db.ill, d.ill || [], 'from');
     db.exercises.custom = [...db.exercises.custom, ...(d.exercises?.custom || []).filter(e => !db.exercises.custom.some(o => o.id === e.id))];
     db.exercises.edits = {...(d.exercises?.edits || {}), ...db.exercises.edits};
   } else KEYS.forEach(k => { if (d[k] !== undefined) { const def = DEFAULTS[k](); db[k] = def && !Array.isArray(def) && d[k] ? {...def, ...d[k]} : d[k]; } });
+  if (!merge && !d.ill) db.ill = [];
   if (!merge) { db.meta.schema = SCHEMA; db.meta.lastExport = d.exportedAt; }
   afterSwap(); toast('Backup imported', 'Undo', undoImport);
 }
-function undoImport() { try { const d = JSON.parse(localStorage.getItem(PREFIX + 'beforeImport')); KEYS.forEach(k => db[k] = d[k]); localStorage.removeItem(PREFIX + 'beforeImport'); afterSwap(); toast('Import undone'); } catch (e) { toast('There is no import to undo'); } }
-function afterSwap() { dirty(); libCache = null; save(...KEYS); Object.assign(ui, {log: false, page: null, editId: null, rpeFor: null}); keepAwake(); render(); }
+function undoImport() { try { const d = JSON.parse(localStorage.getItem(PREFIX + 'beforeImport')); KEYS.forEach(k => db[k] = d[k] ?? DEFAULTS[k]()); localStorage.removeItem(PREFIX + 'beforeImport'); afterSwap(); toast('Import undone'); } catch (e) { toast('There is no import to undo'); } }
+function afterSwap() { dirty(); libCache = null; normalise(); save(...KEYS); Object.assign(ui, {log: false, page: null, editId: null, rpeFor: null}); keepAwake(); render(); }
 
 /* =====================================================================
    7. ACTIONS (every button has data-a)
@@ -1541,7 +1620,7 @@ function tickSet(id) {
   saveSession(); render();
 }
 const A = {
-  tab(d) { ui.tab = d.v; ui.page = null; ui.stack = []; render(); rememberView(); },
+  tab(d) { ui.tab = d.v; ui.page = null; ui.sel = null; ui.stack = []; render(); rememberView(); },
   page(d) { goPage({t: d.t, v: d.v || ''}); }, backPage,
   toastAct() { $('#toast').classList.remove('on'); undoFn?.(); }, closeSheet, yes() { const f = sheet.fn; closeSheet(); f(); },
   /* setup */
@@ -1615,7 +1694,11 @@ const A = {
   cSave() { saveCardio(); }, cDel() { const id = sheet.id, c = db.cardio.find(o => o.id === id); closeSheet(); db.cardio = db.cardio.filter(o => o !== c); save('cardio'); render(); toast('Conditioning deleted', 'Undo', () => { db.cardio = mergeById(db.cardio, [c], 'at'); save('cardio'); render(); }); },
   /* library */
   libF(d) { ui.lib = d.v; render(); }, showHidden() { ui.showHidden = !ui.showHidden; $('#lib').innerHTML = libList(); },
-  hide(d) { const h = db.exercises.hidden, on = h.includes(d.v); on ? h.splice(h.indexOf(d.v), 1) : h.push(d.v); save('exercises'); render(); toast(on ? 'Shown in lists again' : 'Hidden. Its history is kept'); },
+  editList() { ui.sel = ui.sel ? null : []; render(); },
+  selEx(d) { const s = ui.sel; s.includes(d.v) ? s.splice(s.indexOf(d.v), 1) : s.push(d.v); render(); },
+  moveSel() { moveSheet([...ui.sel]); }, moveOne(d) { moveSheet([d.v]); }, removeSel() { removeEx([...ui.sel]); }, removeOne(d) { removeEx([d.v]); },
+  moveTo(d) { const ids = sheet.ids; closeSheet(); moveEx(ids, d.v); },
+  putBack(d) { const x = db.exercises; x.hidden = x.hidden.filter(i => i !== d.v); save('exercises'); render(); toast(`${exById(d.v).name} is back in the list`); },
   dr(d) { const [f, k] = d.v.split(':'), dr = ui.draft; if (f === 'fmt') dr.fmt = dr.fmt.includes(k) ? dr.fmt.replace(k, '') : dr.fmt + k; else if (Array.isArray(dr[f])) dr[f].includes(k) ? dr[f].splice(dr[f].indexOf(k), 1) : dr[f].push(k); else dr[f] = k; render(); },
   drT(d) { ui.draft[d.v] = !ui.draft[d.v]; render(); }, drReps(d) { ui.draft.reps = Math.max(1, ui.draft.reps + (isReps(ui.draft.unit) ? 1 : 5) * d.d); render(); },
   saveEx() { const e = ui.draft; e.name = e.name.trim(); if (!e.name) return toast('Give the exercise a name'); if (!e.pat.length) return toast('Pick at least one movement, so swaps work');
@@ -1631,6 +1714,40 @@ const A = {
   update() { ui.update?.postMessage('skip-waiting'); },
   async checkUpdate() { const r = await navigator.serviceWorker?.getRegistration?.(); if (!r) return toast('Updates only work from the published address'); try { await r.update(); toast(r.installing || r.waiting ? 'New version found. Restart from Today' : 'You have the latest version'); } catch (e) { toast('No connection. Try again when you are online'); } }
 };
+/* ---------- moving and removing exercises: definitions stay, so old sessions keep their names and numbers ---------- */
+const snapshotEx = () => structuredClone(db.exercises);
+function changedEx(msg, before) { libCache = null; save('exercises'); if (ui.sel) ui.sel = []; render(); toast(msg, 'Undo', () => { db.exercises = before; libCache = null; save('exercises'); render(); }); }
+const exNames = ids => ids.length === 1 ? exById(ids[0]).name : plural(ids.length, 'exercise');
+/* taking one of the three main lifts out changes what the coach builds, so that is said first */
+function guardLifts(ids, go) {
+  const l = ids.filter(id => LIFTS.includes(id) && exById(id).part === 'main'); if (!l.length) return go();
+  confirmSheet(`Take ${l.map(id => LIFT_NAME[id]).join(' and ')} out of the rotation?`, 'The app then alternates the main lifts that are left. The log and the weights are kept, so you can put it back later.', 'Take out', go);
+}
+function moveSheet(ids) {
+  const now = new Set(ids.map(id => exById(id).part));
+  openSheet(() => ({title: `Move ${esc(exNames(ids))}`, body: `<div class="list">${[['main', 'You can log it as a main lift. The app itself only builds sessions around Deadlift, Military Press and Squat.'], ['accessory', 'Straight strength after the main lift. The app picks pulls and presses from here.'], ['functional', 'For EMOM, AMRAP, intervals and circuits.']].map(([k, t]) => `<button class="li" style="${wax(k)}" data-a="moveTo" data-v="${k}" ${now.size === 1 && now.has(k) ? 'disabled' : ''}><span class="dot"></span><div><strong>${PARTS[k][0]}</strong><small>${now.size === 1 && now.has(k) ? 'It is here now' : t}</small></div></button>`).join('')}</div>`}), {ids});
+}
+function moveEx(ids, part) {
+  const go = () => {
+    const before = snapshotEx(), x = db.exercises;
+    for (const id of ids) {
+      const o = LIBRARY.find(e => e.id === id), e = exById(id), set = {part, both: false, home: false, ...(part === 'functional' && !e.fmt ? {fmt: e.tech ? 'K' : 'EAK'} : {})};
+      if (!o) { x.custom = x.custom.map(c => c.id === id ? {...c, ...set} : c); continue; }
+      const ed = {...x.edits[id]}; if (part === o.part) ['part', 'both', 'home', 'fmt'].forEach(k => delete ed[k]); else Object.assign(ed, set);
+      if (Object.keys(ed).length) x.edits[id] = ed; else delete x.edits[id];
+    }
+    changedEx(`${exNames(ids)} moved to ${PARTS[part][0]}`, before);
+  };
+  part === 'main' ? go() : guardLifts(ids, go);
+}
+function removeEx(ids) {
+  guardLifts(ids, () => {
+    const before = snapshotEx(), x = db.exercises, name = exNames(ids), used = id => history(id).length || funcHistory(id).length || db.active?.items.some(i => i.ex === id) || db.active?.func?.items.some(i => i.ex === id);
+    for (const id of ids) if (x.custom.some(c => c.id === id) && !used(id)) { x.custom = x.custom.filter(c => c.id !== id); delete x.edits[id]; } else if (!x.hidden.includes(id)) x.hidden.push(id);
+    if (ui.page?.t === 'exercise') { ui.page = null; ui.stack = []; }
+    changedEx(`${name} removed`, before);
+  });
+}
 function closeOut(s) {
   if (s.warmup) s.warmup = s.warmup.some(w => w.done) ? s.warmup.filter(w => w.done) : null;
   if (s.gen) delete s.gen.told;
@@ -1643,6 +1760,8 @@ function cAuto() { const s = sheet.st; if (!sheet.id && s.type && s.min && s.lev
 function saveCardio() {
   const {st, id} = sheet, c = {id: id || uid(), at: st.at, type: st.type, min: st.min, level: st.level, note: st.note || ''};
   closeSheet(); db.cardio = mergeById(db.cardio.filter(o => o.id !== c.id), [c], 'at'); save('cardio'); render();
+  const b = comeback(db.ill, db.sessions, Date.now());
+  if (c.level !== 'easy' && b && (b.open || b.left || b.softUntil) && c.at >= (b.open ? b.from : b.to)) return toast(`Saved. ${ILL_COST}`);
   toast(`${CARDIO[c.type]}, ${mins(c.min * 6e4)} saved`, id ? '' : 'Undo', () => { db.cardio = db.cardio.filter(o => o.id !== c.id); save('cardio'); render(); });
 }
 
@@ -1650,16 +1769,23 @@ function saveCardio() {
 /* =====================================================================
    7b. CHECK-IN, PROPOSED SESSION, FUNCTIONAL TIMER (screens on top of the coach)
    ===================================================================== */
-const coachState = () => ({sessions: db.sessions, cardio: db.cardio, plan: db.plan, profile: db.profile, lib: library(), places: db.places, hidden: db.exercises.hidden});
+const coachState = () => ({sessions: db.sessions, cardio: db.cardio, plan: db.plan, profile: db.profile, lib: library(), places: db.places, hidden: db.exercises.hidden, ill: db.ill});
 const lastTraining = () => Math.max(0, ...db.sessions.slice(-1).map(s => s.startedAt), ...db.cardio.slice(-1).map(c => c.at));
 const weekText = w => w === 3 ? 'recovery week' : `build week ${w + 1} of 3`;
-function planText(now) { const p = phaseAt(db.plan, db.profile.event, now); return `${PHASES[p.id].name}, ${weekText(cycleAt(db.plan, db.sessions, null, now))}`; }
+function planText(now) { const p = phaseAt(db.plan, db.profile.event, now); return `${PHASES[p.id].name}, ${weekText(cycleAt(db.plan, db.sessions, null, now, db.ill))}`; }
 function statusLine(now) {
-  const p = phaseAt(db.plan, db.profile.event, now), n = p.race;
-  return `<p class="mute" style="margin-top:6px">${planText(now)}.${n != null && n >= 0 ? ` ${n === 0 ? 'Today is' : plural(n, 'day') + ' to'} ${esc(db.profile.event.name || 'your event')}.` : ''}</p>${p.ended ? `<div class="note" style="margin-top:12px"><p>The event phase is over. Pick what you want to build next.</p><button class="btn" data-a="page" data-t="phase">Choose a phase</button></div>` : ''}`;
+  const p = phaseAt(db.plan, db.profile.event, now), n = p.race, end = phaseEnd(db.plan, db.profile.event, now), w = cycleAt(db.plan, db.sessions, null, now, db.ill), back = comeback(db.ill, db.sessions, now), long = {day: 'numeric', month: 'long'};
+  const note = (t, b) => `<div class="note warnbox" style="margin-top:14px"><p>${t}</p>${b}</div>`, pick = '<button class="btn" data-a="page" data-t="phase">Choose the next phase</button>';
+  const from = Math.max(weekStart(now), db.plan.cycleStart), next = addDays(from, 7 * (3 - w)), over = end && dayNo(now) > dayNo(end);
+  const notes = [p.ended ? note('Your event and the two recovery weeks are behind you. Pick what you want to build next.', pick) : '',
+    over ? note(`${PHASES[p.id].name} has run its ${PHASE_WEEKS[p.id]} weeks. Pick what you want to do next, or keep going.`, `<div class="pair">${pick}<button class="btn plain" data-a="morePhase">Four more weeks</button></div>`) : '',
+    back && !back.open && (back.left || back.softUntil) && now - back.to < 28 * DAY ? note(`${backText(back)}`, '') : '',
+    w === 3 ? note('This is a recovery week, until Sunday. Your sessions are lighter on purpose.', '') : ''].join('');
+  const dates = [end && !over && PHASE_WEEKS[p.id] ? `${PHASES[p.id].name} runs until ${fmtDate(end, long)}.` : '', w < 3 ? `Next recovery week starts ${fmtDate(next, long)}.` : ''].filter(Boolean).join(' ');
+  return `<p class="mute" style="margin-top:6px">${planText(now)}.${n != null && n >= 0 ? ` ${n === 0 ? 'Today is' : plural(n, 'day') + ' to'} ${esc(db.profile.event.name || 'your event')}.` : ''} ${dates}</p>${notes}`;
 }
 const amount = (e, i) => `${i.reps} ${{reps: 'reps', side: 'per side', m: 'm', mside: 'm per side', s: 'sec'}[e.unit]}`;
-const bellText = (e, i) => e.load === 'bell' && i.kg ? `${i.bells === 2 ? '2×' : ''}${tidy(i.kg)} kg` : '';
+const bellText = (e, i) => i.kg && ['bell', 'total', 'each'].includes(e.load) ? `${e.load === 'bell' && i.bells === 2 ? '2×' : ''}${tidy(i.kg)} kg${e.load === 'each' ? ' each' : ''}` : '';
 const funcLine = (e, i) => [amount(e, i), bellText(e, i)].filter(Boolean).join(', ');
 const funcTitle = f => `${FORMATS[f.format][0]}${f.format === 'circuit' ? '' : `, ${f.minutes} min`}`;
 function funcHow(f) {
@@ -1680,11 +1806,41 @@ function setOrder(items) {
   return out;
 }
 
+/* ---------- illness ---------- */
+const midnight = t => new Date(t).setHours(0, 0, 0, 0);
+const illNow = () => db.ill.find(i => i.to == null) || null;
+const illDays = i => i.to == null ? dayNo(Date.now()) - dayNo(i.from) + 1 : Math.max(1, dayNo(i.to) - dayNo(i.from));
+const illOn = d => d <= Date.now() && db.ill.some(i => dayNo(d) >= dayNo(i.from) && (i.to == null || dayNo(d) < Math.max(dayNo(i.to), dayNo(i.from) + 1)));
+const backText = b => [b.left ? `Back after ${plural(b.days, 'day')} ill${b.fever ? ' with fever' : ''}. Your next ${b.left === 1 ? 'strength session is' : `${b.left} strength sessions are`} light. Keep your conditioning easy until then.` : '',
+  b.softUntil ? `${b.left ? 'And nothing' : `You were ill for ${b.days} days. Nothing`} hard before ${fmtDate(b.softUntil, {day: 'numeric', month: 'long'})}, conditioning included.` : ''].filter(Boolean).join(' ');
+function viewIll(now) {
+  const i = illNow(), n = illDays(i);
+  return `<h1>Rest until you are well</h1><p class="mute" style="margin-top:6px">Ill since ${sameDay(i.from, now) ? 'today' : fmtDate(i.from, {weekday: 'long', day: 'numeric', month: 'long'})}${n > 1 ? `, day ${n}` : ''}${i.fever ? ', with fever' : ''}.</p>
+    <div class="note" style="margin:14px 0"><p>Strength and conditioning both wait until you have been free of symptoms for at least a day. Never train with a fever. Get medical help if your chest hurts, your heart races or you are short of breath.</p></div>
+    <div class="stack"><button class="btn go" data-a="wellSheet">I’m well again</button><div class="pair"><button class="btn plain" data-a="illSheet" data-v="${i.id}">Change</button><button class="btn plain" data-a="trainIll">Log anyway</button></div></div>`;
+}
+const isoDay = t => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const dayChips = (a, cur, n = 3) => `<div class="g3">${Array.from({length: n}, (_, k) => { const d = midnight(addDays(Date.now(), -k)); return chip(a, d, k === 0 ? 'Today' : k === 1 ? 'Yesterday' : fmtDate(d, {weekday: 'long'}), dayNo(cur) === dayNo(d)); }).join('')}</div>`;
+function illSheet(id) {
+  const old = db.ill.find(i => i.id === id), st = old ? {...old} : {from: midnight(Date.now()), to: null, fever: false, note: ''};
+  openSheet(() => ({title: old ? 'Illness' : 'I’m ill', body: `<h3 style="margin-bottom:8px">First day</h3>${dayChips('illFrom', st.from)}<input class="in" style="margin-top:8px" type="date" data-ill="from" value="${isoDay(st.from)}" aria-label="First day">
+      ${old && st.to != null ? `<h3 style="margin:18px 0 8px">Well since</h3><input class="in" type="date" data-ill="to" value="${isoDay(st.to)}" aria-label="Well since">` : ''}
+      <h3 style="margin:18px 0 8px">Fever?</h3>${segm('illFever', [['', 'No'], ['1', 'Yes']], st.fever ? '1' : '')}
+      ${old ? `<label class="field" style="margin-top:18px"><span>Note</span><textarea class="in" data-ill="note">${esc(st.note)}</textarea></label>` : ''}`,
+    foot: old ? `<div class="pair"><button class="btn plain" data-a="illDel">Delete</button><button class="btn go" data-a="illSave">Save changes</button></div>` : `<button class="btn go" data-a="illSave">Log it</button>`}), {st, id});
+}
+function wellSheet() {
+  const i = illNow(), st = {to: midnight(Date.now())}, n = Math.min(3, dayNo(Date.now()) - dayNo(i.from) + 1);
+  openSheet(() => { const b = comeback(db.ill.map(x => x === i ? {...x, to: Math.max(st.to, x.from)} : x), db.sessions, Date.now());
+    return {title: 'Well again?', body: `<p>Only if you have been free of symptoms for at least a day.</p><h3 style="margin:18px 0 8px">Well since</h3>${dayChips('wellDay', st.to, n)}
+      <p class="note" style="margin-top:16px;background:var(--bg)">${esc(backText(b))}</p>`, foot: `<div class="pair"><button class="btn plain" data-a="closeSheet">Not yet</button><button class="btn go" data-a="wellSave">I’m well</button></div>`}; }, {st});
+}
+
 /* ---------- check-in ---------- */
 function startCheckin(place) {
   if (db.active) { ui.log = true; return render(); }
-  const l = lastTraining();
-  ui.ci = {energy: null, sore: {}, next24: false, minutes: db.plan.minutes || 60, sick: null, gap: l && Date.now() - l > 7 * DAY ? 'rest' : null}; ui.ciPlace = place;
+  const l = lastTraining(), known = db.ill.some(i => i.to != null && i.to > l);      /* an illness already logged explains the gap */
+  ui.ci = {energy: null, sore: {}, next24: false, minutes: db.plan.minutes || 60, sick: null, gap: l && Date.now() - l > 7 * DAY ? (known ? 'ill' : 'rest') : null, known, illDays: 2, fever: false}; ui.ciPlace = place;
   goPage({t: 'checkin'});
 }
 const segm = (a, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${String(cur ?? '') === String(v)}">${l}</button>`).join('')}</div>`;
@@ -1693,9 +1849,9 @@ Object.assign(PAGES, {
     const c = ui.ci, last = db.cardio.filter(x => x.at <= Date.now() && Date.now() - x.at < 7 * DAY).at(-1), l = lastTraining();
     const when = t => { const h = (Date.now() - t) / HOUR; return h < 24 ? (h < 1.5 ? 'just now' : `${Math.round(h)} hours ago`) : sameDay(t, addDays(Date.now(), -1)) ? 'yesterday' : `${Math.round(h / 24)} days ago`; };
     return `<div class="wrap ci">${top('How are you today?')}
-      ${c.gap ? `<h3>Nothing logged for ${Math.floor((Date.now() - l) / DAY)} days. What happened?</h3>${segm('ciSet', [['gap:rest', 'Rested'], ['gap:ill', 'Was ill'], ['gap:trained', 'Trained anyway']], 'gap:' + c.gap)}` : ''}
+      ${c.gap && !c.known ? `<h3>Nothing logged for ${Math.floor((Date.now() - l) / DAY)} days. What happened?</h3>${segm('ciSet', [['gap:rest', 'Rested'], ['gap:ill', 'Was ill'], ['gap:trained', 'Trained anyway']], 'gap:' + c.gap)}${c.gap === 'ill' ? `<h3>How many days were you ill?</h3>${segm('ciSet', [['illDays:2', '1–3'], ['illDays:5', '4–7'], ['illDays:10', 'More']], 'illDays:' + c.illDays)}<h3>With fever?</h3>${segm('ciSet', [['fever:', 'No'], ['fever:1', 'Yes']], 'fever:' + (c.fever ? 1 : ''))}` : ''}` : ''}
       <h3>Energy</h3><div class="g5">${[1, 2, 3, 4, 5].map(n => chip('ciSet', 'energy:' + n, n, c.energy === n)).join('')}</div><div class="ends"><span>Empty</span><span>Strong</span></div>
-      <h3>Last conditioning</h3><button class="li box" data-a="cardio"><span class="dot" style="--wax:var(--green)"></span><div><strong>${last ? `${CARDIO[last.type]}, ${LEVELS[last.level].toLowerCase()}` : 'Nothing the last seven days'}</strong><small>${last ? `${when(last.at)}, ${mins(last.min * 6e4)}. Tap if you have done something newer` : 'Tap to log what you have done'}</small></div>${I.plus}</button>
+      ${svCheckin()}<h3>${svNew().length ? 'Logged before that' : 'Last conditioning'}</h3><button class="li box" data-a="cardio"><span class="dot" style="--wax:var(--green)"></span><div><strong>${last ? `${CARDIO[last.type]}, ${LEVELS[last.level].toLowerCase()}` : 'Nothing the last seven days'}</strong><small>${last ? `${when(last.at)}, ${mins(last.min * 6e4)}. Tap if you have done something newer` : 'Tap to log what you have done'}</small></div>${I.plus}</button>
       <h3>Hard or long conditioning in the next 24 hours?</h3>${segm('ciSet', [['next24:', 'No'], ['next24:1', 'Yes']], 'next24:' + (c.next24 ? 1 : ''))}
       <h3>Sore anywhere?</h3><p class="mute small">Tap once for a little, twice for a lot.</p><div class="chips">${Object.entries(ZONES).map(([k, n]) => `<button class="chip sore${c.sore[k] || 0}" data-a="ciSore" data-v="${k}" aria-pressed="${!!c.sore[k]}">${n}${c.sore[k] ? c.sore[k] === 2 ? ', a lot' : ', a little' : ''}</button>`).join('')}</div>
       <h3>Time</h3>${segm('ciSet', [30, 45, 60, 75].map(m => ['minutes:' + m, m === 75 ? '75+' : m]), 'minutes:' + c.minutes)}
@@ -1752,7 +1908,7 @@ function funcWith(t, k, ex) {      /* the functional part with exercise k replac
 }
 function funcSwapSheet(k) {
   const t = target(), old = funcCosts(t.c, t.lift, t.f), cur = t.f.items[k].ex, letter = FORMATS[t.f.format][1];
-  const rows = library().filter(e => e.fmt && !hidden(e.id) && t.c.usable(e) && !t.f.items.some(i => i.ex === e.id)).map(e => { const n = funcCosts(t.c, t.lift, funcWith(t, k, e)).filter(x => !old.includes(x)); return [e, n[0] || (e.fmt.includes(letter) ? 'No cost. It fits the same rules.' : `Not made for ${FORMATS[t.f.format][0]}, so keep the pace down.`)]; }).sort(byCost);
+  const rows = library().filter(e => inFunc(e) && !hidden(e.id) && t.c.usable(e) && !t.f.items.some(i => i.ex === e.id)).map(e => { const n = funcCosts(t.c, t.lift, funcWith(t, k, e)).filter(x => !old.includes(x)); return [e, n[0] || (e.fmt.includes(letter) ? 'No cost. It fits the same rules.' : `Not made for ${FORMATS[t.f.format][0]}, so keep the pace down.`)]; }).sort(byCost);
   openSheet(() => ({title: `Swap ${esc(exById(cur)?.name || '')}`, body: costRows(rows, 'funcSwapTo')}), {k});
 }
 function formatSheet() {
@@ -1766,7 +1922,7 @@ function funcItemSheet(k) {
   openSheet(() => { const t = target(), i = t.f.items[k], e = exOf(i), pl = placeOf(t.s.place), pair = e.load === 'bell' && bellsAt(pl).some(b => pl.bells[b] === 2);
     return {title: esc(e.name), body: `${e.cue ? `<p>${esc(e.cue)}</p>` : ''}${funcEditors(i, k, e, pair)}<button class="btn" style="margin-top:16px" data-a="funcSwap" data-v="${k}">Swap exercise</button>`, foot: `<button class="btn go" data-a="closeSheet">Done</button>`}; }, {onClose: () => render()});
 }
-const funcEditors = (i, k, e, pair) => `${e.load === 'bell' ? stepper('Kettlebell', tidy(i.kg) + ' kg', 'fKg', k) : ''}${pair ? segm('fBells', [[k + ':1', 'One bell'], [k + ':2', 'Two bells']], k + ':' + (i.bells || 1)) : ''}${stepper({reps: 'Reps', side: 'Reps per side', m: 'Metres', mside: 'Metres per side', s: 'Seconds'}[e.unit], i.reps, 'fReps', k)}`;
+const funcEditors = (i, k, e, pair) => `${['bell', 'total', 'each'].includes(e.load) ? stepper(e.load === 'bell' ? 'Kettlebell' : e.load === 'each' ? 'Each dumbbell' : 'Weight', i.kg ? tidy(i.kg) + ' kg' : '–', 'fKg', k) : ''}${pair ? segm('fBells', [[k + ':1', 'One bell'], [k + ':2', 'Two bells']], k + ':' + (i.bells || 1)) : ''}${stepper({reps: 'Reps', side: 'Reps per side', m: 'Metres', mside: 'Metres per side', s: 'Seconds'}[e.unit], i.reps, 'fReps', k)}`;
 
 /* ---------- inside a running session ---------- */
 function viewWarmup(s) {
@@ -1869,16 +2025,30 @@ function resultSheet(edit) {
 }
 
 Object.assign(A, {
-  ciSet(d) { const i = d.v.indexOf(':'), k = d.v.slice(0, i), v = d.v.slice(i + 1), c = ui.ci; c[k] = k === 'energy' || k === 'minutes' ? +v : k === 'next24' ? !!v : v || null; if (k === 'minutes') { db.plan.minutes = c.minutes; save('plan'); } render(); },
+  illSheet(d) { illSheet(d.v); }, wellSheet() { wellSheet(); },
+  illFrom(d) { sheet.st.from = +d.v; cs(); }, illFever(d) { sheet.st.fever = !!d.v; cs(); }, wellDay(d) { sheet.st.to = +d.v; cs(); },
+  illSave() {
+    const {st, id} = sheet, i = {id: id || uid(), from: Math.min(st.from, midnight(Date.now())), to: st.to == null ? null : Math.max(st.to, st.from), fever: !!st.fever, note: st.note || ''};
+    closeSheet(); db.ill = mergeById(db.ill.filter(o => o.id !== i.id), [i], 'from'); save('ill'); render(); if (!id) $('#main').scrollTop = 0; toast(id ? 'Illness updated' : 'Logged. Get well first, train later');
+  },
+  illDel() { const id = sheet.id, o = db.ill.find(i => i.id === id); closeSheet(); db.ill = db.ill.filter(i => i !== o); save('ill'); render(); toast('Illness deleted', 'Undo', () => { db.ill = mergeById(db.ill, [o], 'from'); save('ill'); render(); }); },
+  wellSave() { const i = illNow(), to = Math.max(sheet.st.to, i.from); closeSheet(); i.to = to; save('ill'); render(); toast('Good. The way back is planned', 'Undo', () => { i.to = null; save('ill'); render(); }); },
+  trainIll() { confirmSheet('Log a session while ill?', 'Training while you are ill can make it last longer and in rare cases affect your heart. The app won’t plan a session, but you can log one yourself.', 'Log a session', () => begin({place: db.sessions.at(-1)?.place || 'gym'}), 'Rest', true); },
+  ciSet(d) { const i = d.v.indexOf(':'), k = d.v.slice(0, i), v = d.v.slice(i + 1), c = ui.ci; c[k] = ['energy', 'minutes', 'illDays'].includes(k) ? +v : k === 'next24' || k === 'fever' ? !!v : v || null; if (k === 'minutes') { db.plan.minutes = c.minutes; save('plan'); } render(); },
   ciSore(d) { const s = ui.ci.sore; s[d.v] = ((s[d.v] || 0) + 1) % 3; if (!s[d.v]) delete s[d.v]; render(); },
-  build() { if (ui.ci.sick === 'ill') { db.plan.sickAt = Date.now(); save('plan'); } ui.planOpts = {seed: 0, overrides: []}; buildPlan(); goPage({t: 'plan'}); },
+  build() {
+    const c = ui.ci, day = midnight(Date.now()); svAdd(svNew());
+    if (c.sick === 'ill' && !illNow()) { db.ill.push({id: uid(), from: day, to: null, fever: false, note: ''}); save('ill'); }
+    if (c.gap === 'ill' && !c.known && !c.sick) { db.ill = mergeById(db.ill, [{id: uid(), from: midnight(addDays(day, -c.illDays)), to: day, fever: !!c.fever, note: ''}], 'from'); c.known = true; save('ill'); }
+    ui.planOpts = {seed: 0, overrides: []}; buildPlan(); goPage({t: 'plan'});
+  },
   another() { ui.planOpts.seed++; ui.planOpts.overrides = ui.planOpts.overrides.filter(o => o.reason || o.keep); buildPlan(); render(); $('#main').scrollTop = 0; },
   fullLoad() { const st = {reason: ''}; openSheet(() => ({title: 'Full load in a recovery week', body: `<p>${DELOAD_COST}</p><label class="field" style="margin-top:14px"><span>Why today?</span><textarea class="in" data-why></textarea></label><p class="mute small" style="margin-top:8px">Your reason is saved in the log.</p>`, foot: `<div class="pair"><button class="btn plain" data-a="closeSheet">Keep it light</button><button class="btn go" data-a="fullLoadYes" disabled>Run it full</button></div>`}), {st}); },
   fullLoadYes() { const reason = sheet.st.reason.trim(); if (!reason) return; closeSheet(); ui.planOpts.ignoreDeload = true; ui.planOpts.overrides.push({what: 'Recovery week at full load', cost: DELOAD_COST, reason}); buildPlan(); render(); },
   planSwap(d) {
     const p = ui.plan, c = p.c, [k, n] = d.v.split(':');
     if (k === 'func') return funcSwapSheet(+n);
-    if (k === 'main') return openSheet(() => ({title: 'Main lift', body: costRows(LIFTS.filter(l => l !== p.lift && c.usable(c.ex(mainEx(c, l)))).map(l => [c.ex(mainEx(c, l)), mainCost(c, l)]), 'mainTo')}));
+    if (k === 'main') return openSheet(() => ({title: 'Main lift', body: costRows(c.on.filter(l => l !== p.lift && c.usable(c.ex(mainEx(c, l)))).map(l => [c.ex(mainEx(c, l)), mainCost(c, l)]), 'mainTo')}));
     const list = library().filter(e => e.part === 'accessory' && c.usable(e) && !p.acc.some(a => a.ex === e.id)).map(e => [e, accCost(c, p.lift, e, p.acc[n].sets)]).sort(byCost);
     openSheet(() => ({title: `Swap ${esc(exById(p.acc[n].ex).name)}`, body: costRows(list, 'accTo')}), {n: +n});
   },
@@ -1892,14 +2062,15 @@ Object.assign(A, {
   startPlan() {
     const p = ui.plan, ss = p.superset && p.acc.length ? uid() : null;
     const items = [p.main, ...p.acc].map(a => { const ex = exById(a.ex), sets = Array.from({length: a.sets}, () => newSet({kg: a.kg, reps: a.reps}));
-      return {id: uid(), ex: ex.id, name: ex.name, part: a.part, bells: 1, note: '', ss, hint: a.note, target: {sets: a.sets, reps: a.reps, kg: a.kg, lo: a.lo, hi: a.hi, rpe: a.rpe, rpeHi: a.rpeHi},
+      return {id: uid(), ex: ex.id, name: ex.name, part: a.part, bells: a.bells || 1, note: '', ss, hint: a.note, target: {sets: a.sets, reps: a.reps, kg: a.kg, lo: a.lo, hi: a.hi, rpe: a.rpe, rpeHi: a.rpeHi},
         sets: a.part === 'main' && ex.kit.includes('barbell') && a.kg ? [...warmupSets(a.kg).map(w => newSet({...w, w: true, auto: true})), ...sets] : sets}; });
     begin({source: 'generated', place: p.place, items, checkin: {...ui.ci}, gen: {why: p.why, form: p.form, lift: p.lift, overrides: p.overrides}, warmup: p.warmup, func: p.func ? {...p.func, run: null} : null, phase: p.phase, deload: p.deload}); ui.plan = null;
   },
-  setPhase(d) { db.plan.phase = d.v; save('plan'); render(); },
+  setPhase(d) { const pl = db.plan; pl.phase = d.v; pl.phaseUntil = PHASE_WEEKS[d.v] ? addDays(Date.now(), PHASE_WEEKS[d.v] * 7) : null; save('plan'); render(); },
+  morePhase() { db.plan.phaseUntil = addDays(Date.now(), 28); save('plan'); render(); },
   warm(d) { const w = db.active.warmup[+d.v]; w.done = !w.done; save('active'); render(); },
   funcItem(d) { funcItemSheet(+d.v); },
-  fKg(d) { const t = target(), i = t.f.items[+d.v], e = exOf(i), p = placeOf(t.s.place), b = bellsAt(p).filter(k => i.bells !== 2 || p.bells[k] === 2); if (b.length) i.kg = d.d > 0 ? b.find(k => k > i.kg) ?? b.at(-1) : [...b].reverse().find(k => k < i.kg) ?? b[0]; saveSession(); cs(); },
+  fKg(d) { const t = target(), i = t.f.items[+d.v], e = exOf(i); if (e.load !== 'bell') { i.kg = Math.max(0, (i.kg || 0) + 2.5 * d.d); saveSession(); return cs(); } const p = placeOf(t.s.place), b = bellsAt(p).filter(k => i.bells !== 2 || p.bells[k] === 2); if (b.length) i.kg = d.d > 0 ? b.find(k => k > i.kg) ?? b.at(-1) : [...b].reverse().find(k => k < i.kg) ?? b[0]; saveSession(); cs(); },
   fReps(d) { const i = target().f.items[+d.v], u = exOf(i).unit; i.reps = Math.max(1, i.reps + (isReps(u) ? 1 : 5) * d.d); saveSession(); cs(); },
   fBells(d) { const [k, n] = d.v.split(':'), t = target(), i = t.f.items[+k], p = placeOf(t.s.place); i.bells = +n; if (i.bells === 2 && p.bells[i.kg] !== 2) i.kg = [...bellsAt(p)].reverse().find(b => p.bells[b] === 2 && b <= i.kg) ?? bellsAt(p).find(b => p.bells[b] === 2); saveSession(); cs(); },
   startFunc() { const f = db.active.func; if (!f.run) { f.run = {start: Date.now() + (f.format === 'circuit' ? 0 : 10000), paused: null, rounds: 0, step: 0, ended: false}; tKey = ''; tSeen = Date.now(); db.active.rest = null; save('active'); } ui.timer = true; $('#toast').classList.remove('on'); render(); if (f.run.ended) resultSheet(); },
@@ -1915,10 +2086,180 @@ Object.assign(A, {
 });
 
 /* =====================================================================
+   7c. STRAVA
+   The app never talks to Strava and holds no Strava keys. A job in this app's own GitHub repository
+   fetches the last seven days once an hour and saves them encrypted (see STRAVA_JOB below).
+   The app downloads that file and opens it with a code that only exists on your devices.
+   hybrid.strava {key, clientId, auth, feed, at, tried, err, seen:{id:[state, time]}, edits:{id:{type, level, min}}}
+   It is kept out of backups, because it holds the code.
+   ===================================================================== */
+const STRAVA_JOB = "# Hybrid Log: fetches your own Strava activities once an hour.\n# The result is encrypted before it is saved, because this repository is public.\n# Keys live only in this repository's secrets: STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, HYBRID_CODE.\nname: Strava\non:\n  schedule:\n    - cron: '23 4-21 * * *'\n  workflow_dispatch:\n    inputs:\n      code:\n        description: Approval code from the app (only when connecting)\n        required: false\n        type: string\npermissions:\n  contents: write\nconcurrency:\n  group: strava\njobs:\n  fetch:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - name: Fetch and encrypt\n        env:\n          CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}\n          CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}\n          HYBRID_CODE: ${{ secrets.HYBRID_CODE }}\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          cat > job.mjs <<'EOF'\n          import { execFileSync } from 'node:child_process';\n          import { webcrypto as wc } from 'node:crypto';\n          import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';\n\n          const E = process.env, BRANCH = 'strava-data', DAYS = 7;\n          const byHand = E.GITHUB_EVENT_NAME === 'workflow_dispatch';\n          const code = byHand ? String(JSON.parse(readFileSync(E.GITHUB_EVENT_PATH, 'utf8')).inputs?.code || '').trim() : '';\n          const say = m => console.log(m);\n          const stop = m => { console.log((byHand ? '::error::' : '::notice::') + m); process.exit(byHand ? 1 : 0); };\n          const id = (E.CLIENT_ID || '').trim(), secret = (E.CLIENT_SECRET || '').trim(), appCode = (E.HYBRID_CODE || '').toUpperCase().replace(/[^A-Z0-9]/g, '');\n          for (const [n, v] of [['STRAVA_CLIENT_ID', id], ['STRAVA_CLIENT_SECRET', secret], ['HYBRID_CODE', appCode]]) if (!v) stop(`The secret ${n} is missing. Add it under Settings, Secrets and variables, Actions.`);\n          if (!/^\\d+$/.test(id)) stop('STRAVA_CLIENT_ID should be a number only.');\n          if (appCode.length !== 20) stop('HYBRID_CODE should be the 20 characters shown in the app.');\n\n          /* AES-GCM with a key made from a password */\n          const b64 = b => Buffer.from(b).toString('base64');\n          async function key(pass, salt) {\n            const k = await wc.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);\n            return wc.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 200000}, k, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);\n          }\n          async function lock(obj, pass, block) {\n            const salt = wc.getRandomValues(new Uint8Array(16)), iv = wc.getRandomValues(new Uint8Array(12));\n            const text = Buffer.from(JSON.stringify(obj)), padded = Buffer.alloc(Math.ceil((text.length + 1) / block) * block, 32); text.copy(padded);   /* same size whatever is inside */\n            return JSON.stringify({v: 1, salt: b64(salt), iv: b64(iv), data: b64(await wc.subtle.encrypt({name: 'AES-GCM', iv}, await key(pass, salt), padded))});\n          }\n          async function unlock(file, pass) {\n            const f = JSON.parse(file), u = s => new Uint8Array(Buffer.from(s, 'base64'));\n            return JSON.parse(Buffer.from(await wc.subtle.decrypt({name: 'AES-GCM', iv: u(f.iv)}, await key(pass, u(f.salt)), u(f.data))).toString());\n          }\n\n          /* the result is one single commit on its own branch, so the repository does not grow */\n          const remote = E.TEST_REMOTE || `${E.GITHUB_SERVER_URL}/${E.GITHUB_REPOSITORY}.git`;\n          const gitEnv = {...E, GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraheader', GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${b64(`x-access-token:${E.GITHUB_TOKEN}`)}`};\n          mkdirSync('data', {recursive: true});\n          const git = (...a) => execFileSync('git', a, {cwd: 'data', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe']}).toString();\n          git('init', '-q');\n          async function oldState() {\n            try { git('fetch', '-q', '--depth', '1', remote, BRANCH); } catch { return null; }\n            try { return await unlock(git('show', 'FETCH_HEAD:state.json'), secret); } catch { return null; }\n          }\n          async function save(feed, refresh) {\n            writeFileSync('data/strava.json', await lock({v: 1, at: Date.now(), ...feed}, appCode, 12000));\n            writeFileSync('data/state.json', await lock({refresh}, secret, 400));\n            git('checkout', '-q', '--orphan', 'new'); git('add', '-A');\n            git('-c', 'user.name=strava-job', '-c', 'user.email=strava-job@users.noreply.github.com', 'commit', '-q', '-m', 'Encrypted Strava data');\n            try { git('push', '-q', '--force', remote, `HEAD:refs/heads/${BRANCH}`); } catch { stop('Could not save to the repository. Check Settings, Actions, General: Actions must be allowed.'); }\n          }\n\n          const site = E.TEST_STRAVA || 'https://www.strava.com';\n          const bases = E.TEST_STRAVA ? [site + '/api/v3'] : [site + '/api/v3', 'https://api-v3.strava.com', 'https://www.api-v3.strava.com'];     /* Strava moves to a new address in 2027 */\n          async function ask(url, o = {}) {\n            for (let n = 0; ; n++) {\n              try { const r = await fetch(url, {...o, redirect: 'manual', signal: AbortSignal.timeout(20000)}); if (r.status < 500 || n === 2) return r; } catch (e) { if (n === 2) return {status: 0, ok: false}; }\n              await new Promise(r => setTimeout(r, E.TEST_STRAVA ? 10 : 5000 * (n + 1)));\n            }\n          }\n          const token = p => ask(site + '/oauth/token', {method: 'POST', body: new URLSearchParams({client_id: id, client_secret: secret, ...p})});\n\n          const state = await oldState();\n          if (!code && !state?.refresh) stop('Not connected yet. Run this job by hand with the approval code from the app.');\n          const t = await token(code ? {grant_type: 'authorization_code', code} : {grant_type: 'refresh_token', refresh_token: state.refresh});\n          if (!t.ok) {\n            if (code) stop('Strava did not accept the approval code. It works once and only for a short while. Get a new one in the app, and check the client ID and secret.');\n            if (t.status === 400 || t.status === 401) { await save({err: 'auth', items: []}, state.refresh); stop('Strava wants a new approval. Connect again from the app.'); }\n            stop('Strava did not answer. The job tries again next hour.');\n          }\n          const tok = await t.json(), refresh = tok.refresh_token || state?.refresh;\n\n          let r; const q = `/athlete/activities?per_page=60&after=${Math.floor(Date.now() / 1000) - DAYS * 86400}`;\n          for (const b of bases) { r = await ask(b + q, {headers: {Authorization: `Bearer ${tok.access_token}`}}); if (r.ok || [401, 403, 429].includes(r.status)) break; }\n          if (!r.ok) {\n            const scope = r.status === 401 || r.status === 403;\n            await save({err: scope ? 'scope' : 'strava', items: []}, refresh);      /* the new refresh token must be kept, the old one is dead */\n            stop(scope ? 'Strava did not allow reading activities. Approve again and leave every box ticked, and check that your subscription is active.' : 'Strava did not return any activities. The job tries again next hour.');\n          }\n          const items = (await r.json()).map(a => ({i: String(a.id), n: a.name || '', s: a.sport_type || a.type || '', at: Date.parse(a.start_date), m: Math.round((a.moving_time || a.elapsed_time || 0) / 60), t: !!a.trainer, r: a.suffer_score ?? null, w: a.workout_type ?? null}));\n          await save({items}, refresh);\n          say('Done. The app picks it up the next time you open it.');\n          EOF\n          node job.mjs\n";
+
+/* What a Strava activity means here. Strava has no field for easy, hard or long, so that part is a guess you can change. */
+function readActivity(a) {
+  const n = (a.n || '').toLowerCase(), s = a.s || '', m = a.m || 0, has = re => re.test(n), rate = a.r && m ? a.r / m : null;
+  if (/Weight|Crossfit$/.test(s) && !/Interval/.test(s)) return {skip: 'Strength is logged in the app'};
+  if (/Yoga|Pilates|Stretch|PhysicalTherapy/.test(s)) return {skip: 'Not conditioning'};
+  if (m < 10) return {skip: 'Shorter than 10 minutes'};
+  const month = new Date(a.at).getMonth(), pole = has(/skidg[åa]ng|stavg[åa]ng|pole walk|nordic walk/);
+  let type;
+  if (has(/ski\s?-?erg/) || (a.t && (/NordicSki|RollerSki/.test(s) || has(/\bstak/)))) type = 'skierg';
+  else if (s === 'RollerSki' || has(/rullis|rullskid|roller\s?-?ski/)) type = 'rollerski';
+  else if (/NordicSki/.test(s)) type = month > 2 && month < 11 ? 'rollerski' : 'ski';      /* outside the snow months, cross-country is almost always on wheels */
+  else if (/Ride|Cycl|Velomobile/.test(s)) type = 'bike';
+  else if (/Run/.test(s)) type = 'run';
+  else if (/Walk|Hike|Snowshoe/.test(s)) { if (!pole) return {skip: 'An ordinary walk'}; type = 'polewalk'; }
+  else if (s === 'Workout') return {skip: 'Could be anything'};
+  else type = 'other';
+  const easyName = has(/\b(easy|lugn|lugnt|återhämtning|recovery)\b/), hardName = has(/interval|tröskel|threshold|\btempo|vo2|laktat|fartlek|\bhiit|crossfit|\brace\b|\blopp/);
+  const hard = (rate != null && rate >= .8 && m >= 20) || (!easyName && (hardName || [1, 3, 11, 12].includes(a.w) || /HighIntensity/.test(s)));
+  const long = (m >= 90 || a.w === 2) && !(type === 'polewalk' && rate != null && rate < .25);
+  return {type, level: hard ? 'hard' : long ? 'long' : 'easy', min: Math.max(5, Math.round(m / 5) * 5)};
+}
+
+const SV_KEY = PREFIX + 'strava', WEEK = 7 * DAY;
+const svEmpty = () => ({key: '', clientId: '', auth: null, feed: [], at: null, tried: null, err: null, seen: {}, edits: {}});
+let sv = svEmpty(); try { sv = {...sv, ...JSON.parse(localStorage.getItem(SV_KEY) || '{}')}; } catch (e) {}
+const svSave = () => { try { localStorage.setItem(SV_KEY, JSON.stringify(sv)); } catch (e) {} };
+const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const showCode = k => (cleanCode(k).match(/.{1,5}/g) || []).join('-');
+function newCode() { const abc = 'ABCDEFGHJKMNPQRSTVWXYZ23456789', out = []; while (out.length < 20) for (const b of crypto.getRandomValues(new Uint8Array(32))) if (b < 240 && out.length < 20) out.push(abc[b % 30]); return out.join(''); }
+/* https://<user>.github.io/<repo>/ says which repository the job runs in */
+function repo() { const u = /^([\w-]+)\.github\.io$/i.exec(location.hostname); if (!u) return null; const first = location.pathname.split('/').filter(Boolean)[0]; return {user: u[1], name: first && !/\.html?$/.test(first) ? first : location.hostname}; }
+const gh = p => { const r = repo(); return `https://github.com/${r.user}/${r.name}/${p}`; };
+const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
+
+async function openFeed(text, code) {
+  const f = JSON.parse(text), u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(cleanCode(code)), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: u(f.salt), iterations: 200000}, k, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: u(f.iv)}, key, u(f.data))));
+}
+let svBusy = false;
+async function svFetch(force) {
+  const r = repo(), now = Date.now();
+  if (!sv.key || !r || svBusy || (!force && (navigator.onLine === false || now - (sv.tried || 0) < 6e5))) return;
+  svBusy = true; const before = JSON.stringify([sv.feed, sv.err, sv.at]);
+  try {
+    const res = await fetch(`https://raw.githubusercontent.com/${r.user}/${r.name}/strava-data/strava.json?t=${Math.floor(now / 6e4)}`, {cache: 'no-store', signal: AbortSignal.timeout(10000)});
+    sv.tried = now;
+    if (res.status === 404) sv.err = 'none'; else if (!res.ok) sv.err = 'net';
+    else { let d = null; const text = await res.text(); try { d = await openFeed(text, sv.key); } catch (e) { sv.err = 'code'; }
+      if (d) { sv.at = d.at; sv.err = d.err || null; if (!d.err) { sv.feed = (d.items || []).filter(a => a && /^\d+$/.test(a.i) && Number.isFinite(a.at)); sv.auth = null; svMatch(); } } }
+  } catch (e) { sv.err = sv.err === 'code' ? 'code' : 'net'; }
+  svBusy = false; svPrune(); svSave();
+  if (force || JSON.stringify([sv.feed, sv.err, sv.at]) !== before) { if (!ui.log && !sheet && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) render(); }
+}
+function svPrune() {
+  const now = Date.now(); sv.feed = sv.feed.filter(a => now - a.at < WEEK);        /* nothing from Strava is kept longer than seven days */
+  for (const m of [sv.seen, sv.edits]) for (const k in m) if (!sv.feed.some(a => a.i === k)) delete m[k];
+  /* what you confirmed stays as your own entry (type, minutes, level); the link to the Strava activity goes */
+  const old = db.cardio.filter(c => c.sid && now - c.at > WEEK); if (old.length) { old.forEach(c => delete c.sid); save('cardio'); }
+}
+/* already logged by hand the same day: do not count it twice */
+function svMatch() {
+  let hit = false;
+  for (const a of sv.feed) { if (sv.seen[a.i]) continue; const g = readActivity(a); if (g.skip) continue;
+    const c = db.cardio.find(c => !c.sid && c.type === g.type && sameDay(c.at, a.at) && Math.abs(c.min - g.min) <= 15); if (c) { c.sid = a.i; sv.seen[a.i] = ['added', Date.now()]; hit = true; } }
+  if (hit) save('cardio');
+}
+const svItem = a => ({a, id: a.i, ...readActivity(a), ...(sv.edits[a.i] ? {skip: null, ...sv.edits[a.i]} : {})});
+const svAll = () => sv.key ? sv.feed.filter(a => Date.now() - a.at < WEEK).map(svItem) : [];
+const svNew = () => svAll().filter(x => !x.skip && !sv.seen[x.id] && !db.cardio.some(c => c.sid === x.id)).sort((a, b) => b.a.at - a.a.at);
+const svLeft = () => svAll().filter(x => !db.cardio.some(c => c.sid === x.id) && (x.skip || sv.seen[x.id]?.[0] === 'left')).sort((a, b) => b.a.at - a.a.at);
+function svAdd(list) {
+  if (!list.length) return;
+  const mine = list.map(x => ({id: uid(), at: x.a.at + x.a.m * 6e4, type: x.type || 'other', min: x.min || Math.max(5, x.a.m), level: x.level || 'easy', note: '', sid: x.id}));
+  list.forEach(x => sv.seen[x.id] = ['added', Date.now()]); db.cardio = mergeById(db.cardio, mine, 'at'); save('cardio'); svSave();
+  return mine;
+}
+const svWhen = t => `${sameDay(t, Date.now()) ? 'today' : sameDay(t, addDays(Date.now(), -1)) ? 'yesterday' : fmtDate(t, {weekday: 'long'})} ${new Date(t).toLocaleTimeString('sv-SE', {hour: '2-digit', minute: '2-digit'})}`;
+const upper = s => s[0].toUpperCase() + s.slice(1);
+const svRow = x => `<button class="li" data-a="svOpen" data-v="${x.id}"><span class="dot" style="--wax:var(--green)"></span><div><strong>${CARDIO[x.type]}, ${mins(x.min * 6e4)}</strong><small>${LEVELS[x.level]}, ${svWhen(x.a.at)}. ${esc(x.a.n)}</small></div><span class="mute small">Change</span></button>`;
+function svNote() {
+  const l = svNew(), out = [];
+  if (l.length) out.push(`<h3>New from Strava</h3><div class="list" style="margin-top:8px">${l.map(svRow).join('')}</div><button class="btn go" data-a="svAddAll">Add ${l.length === 1 ? 'it' : l.length}</button>`);
+  const days = sv.key && sv.at ? Math.floor((Date.now() - sv.at) / DAY) : 0, job = repo() ? `<a class="btn" href="${gh('actions/workflows/strava.yml')}" target="_blank" rel="noopener">Open the job on GitHub</a>` : '';
+  if (sv.key && ['auth', 'scope'].includes(sv.err)) out.push(`<p>Strava wants a new approval before it shares your training again.</p><button class="btn" data-a="page" data-t="strava">Connect again</button>`);
+  else if (days >= 3) out.push(`<p>Strava was last fetched ${days} days ago. Log by hand for now, and run the job on GitHub once to wake it up.</p>${job}`);
+  return out;
+}
+const svStatus = () => !sv.key ? 'Not connected' : sv.err === 'none' ? 'Waiting for the first fetch' : sv.err === 'code' ? 'The code does not match' : ['auth', 'scope'].includes(sv.err) ? 'Needs a new approval' : sv.at ? `Fetched ${svWhen(sv.at)}` : 'Not fetched yet';
+function svSheet(id) {
+  const x = svAll().find(o => o.id === id); if (!x) return;
+  const st = {type: x.type || 'polewalk', level: x.level || 'easy', min: x.min || Math.max(5, Math.round(x.a.m / 5) * 5)};
+  openSheet(() => ({title: esc(x.a.n || 'From Strava'), body: `<p class="mute">${upper(svWhen(x.a.at))}, ${mins(x.a.m * 6e4)} in Strava.</p><h3 style="margin:16px 0 8px">Type</h3><div class="g3">${Object.entries(CARDIO).map(([k, l]) => chip('svType', k, l, st.type === k)).join('')}</div>
+      <h3 style="margin:18px 0 8px">How was it?</h3><div class="g3">${Object.entries(LEVELS).map(([k, l]) => chip('svLevel', k, l, st.level === k)).join('')}</div>${stepper('Minutes', st.min, 'svMin')}`,
+    foot: `<div class="pair"><button class="btn plain" data-a="svLeave">Leave out</button><button class="btn go" data-a="svSaveOne">Add</button></div>`}), {st, id});
+}
+
+/* ---------- settings page ---------- */
+const svSteps = () => {
+  const host = location.hostname, cp = (k, l) => `<button class="btn plain" data-a="svCopy" data-v="${k}">Copy ${l}</button>`, go = (h, l, cls = '') => `<a class="btn ${cls}" href="${h}" ${h.startsWith('https://www.strava.com/oauth') ? '' : 'target="_blank" rel="noopener"'}>${l}</a>`;
+  const auth = `https://www.strava.com/oauth/authorize?client_id=${encodeURIComponent(sv.clientId)}&response_type=code&redirect_uri=${encodeURIComponent(appUrl())}&approval_prompt=force&scope=activity:read_all&state=hybrid`;
+  const row = (t, b) => `<li><div><strong>${t[0]}</strong><p class="small mute" style="margin:4px 0 10px">${t[1]}</p><div class="stack">${b}</div></div></li>`;
+  return `<ol class="how guide">
+    ${row(['Create your Strava app', `Name it anything, for example Hybrid Log. Website: ${esc(appUrl())}. The callback domain must be exactly <b>${esc(host)}</b>.`], cp('host', 'the callback domain') + go('https://www.strava.com/settings/api', 'Open Strava'))}
+    ${row(['Paste the Client ID here', 'It is the number on the page you just opened.'], `<input class="in" data-sv="clientId" inputmode="numeric" value="${esc(sv.clientId)}" placeholder="Client ID" aria-label="Client ID" autocomplete="off">`)}
+    ${row(['Add three secrets on GitHub', 'One at a time: paste the name, paste the value, save. The Client Secret comes from Strava. Never paste it anywhere else.'], `<p class="code s">STRAVA_CLIENT_ID</p><div class="pair">${cp('n1', 'the name')}${cp('cid', 'the value')}</div><p class="code s">STRAVA_CLIENT_SECRET</p>${cp('n2', 'the name')}<p class="code s">HYBRID_CODE</p><div class="pair">${cp('n3', 'the name')}${cp('key', 'the value')}</div>` + go(gh('settings/secrets/actions/new'), 'Open GitHub secrets'))}
+    ${row(['Add the job', 'Copy the file, open GitHub, paste it in the big field and press Commit changes. The file name is already filled in.'], cp('job', 'the job file') + go(gh('new/main?filename=.github/workflows/strava.yml'), 'Open GitHub'))}
+    ${row(['Approve on Strava', 'Leave every box ticked. You come back here afterwards.'], `<a class="btn go" id="svAuth" href="${auth}" ${/^\d+$/.test(sv.clientId) ? '' : 'aria-disabled="true"'}>Approve on Strava</a>`)}
+    ${row(['Run the job once', sv.auth ? 'Press Run workflow, paste the approval code and press the green button. The code only lasts a short while.' : 'The approval code shows up here when you come back from Strava.'], (sv.auth ? cp('auth', 'the approval code') : '') + go(gh('actions/workflows/strava.yml'), 'Open the job'))}
+    ${row(['Check that it worked', 'Give the job a minute to finish.'], `<button class="btn go" data-a="svCheck">Check now</button>`)}
+  </ol>`;
+};
+Object.assign(PAGES, {
+  strava() {
+    if (!repo()) return `<div class="wrap">${top('Strava')}<p>Strava only works from the published address on GitHub Pages.</p></div>`;
+    const code = `<div class="note"><h3>Your code</h3><p class="code">${showCode(sv.key)}</p><p class="small mute">Type it in the app on your phone, under Settings, Strava. Anyone with the code can read your training, so keep it to yourself.</p><button class="btn" data-a="svCopy" data-v="key">Copy the code</button></div>`;
+    if (!sv.key) return `<div class="wrap">${top('Strava')}<p>Your conditioning can come from Strava by itself. A job in your own GitHub repository fetches it every hour and saves it encrypted, so only you can read it.</p>
+      <div class="stack sec"><h2>Connected already?</h2><input class="in" id="svcode" placeholder="Your 20-character code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Your code"><button class="btn go" data-a="svUse">Use this code</button></div>
+      <div class="stack sec"><h2>First time</h2><p class="mute">Do this once, on a computer.</p><button class="btn" data-a="svStart">Set it up</button></div></div>`;
+    const bad = {none: 'Nothing has been fetched yet. Finish the steps below.', code: 'The file is there, but this code does not open it. The code here and HYBRID_CODE on GitHub must be the same.', auth: 'Strava wants a new approval. Do steps 5 and 6 again.', scope: 'Strava did not allow reading activities. Do step 5 again with every box ticked, then step 6. A Strava subscription is needed too.', strava: 'Strava did not answer the last time. The job tries again every hour.', net: 'Could not reach GitHub. Try again when you are online.'}[sv.err];
+    const working = sv.at && !['none', 'code', 'auth', 'scope'].includes(sv.err), left = svLeft(), news = svNew();
+    return `<div class="wrap">${top('Strava')}${bad ? `<div class="note warnbox" style="margin-bottom:14px"><p>${bad}</p></div>` : ''}
+      ${working ? `<p>${svStatus()}. New training shows up on Today and in the check-in.</p><button class="btn go" style="margin-top:14px" data-a="svCheck">Fetch now</button>
+        ${news.length ? `<section class="sec"><h2>New</h2><div class="list">${news.map(svRow).join('')}</div></section>` : ''}
+        ${left.length ? `<section class="sec"><h2>Left out</h2><p class="mute small" style="margin-bottom:8px">Tap one to add it anyway.</p><div class="list">${left.map(x => `<button class="li" data-a="svOpen" data-v="${x.id}"><div><strong>${esc(x.a.n || x.a.s)}</strong><small>${x.skip ? x.skip : 'You left it out'}, ${svWhen(x.a.at)}, ${mins(x.a.m * 6e4)}</small></div>${I.plus}</button>`).join('')}</div></section>` : ''}<div class="sec">${code}</div>
+        ${ui.svGuide ? svSteps() : `<button class="btn plain" style="margin-top:12px" data-a="svGuide">Show the set-up steps</button>`}` : `${code}${svSteps()}`}
+      <button class="btn warn" style="margin-top:12px" data-a="svOff">Disconnect on this device</button></div>`;
+  }
+});
+const svCopies = {cid: () => sv.clientId, host: () => location.hostname, n1: () => 'STRAVA_CLIENT_ID', n2: () => 'STRAVA_CLIENT_SECRET', n3: () => 'HYBRID_CODE', key: () => showCode(sv.key), job: () => STRAVA_JOB, auth: () => sv.auth};
+Object.assign(A, {
+  svStart() { sv = {...svEmpty(), key: newCode()}; svSave(); render(); }, svGuide() { ui.svGuide = true; render(); },
+  async svUse() { const k = cleanCode($('#svcode').value); if (k.length !== 20) return toast(`The code has 20 characters. This has ${k.length}.`); sv = {...svEmpty(), key: k}; svSave(); await A.svCheck(); if (sv.err === 'code') { sv = svEmpty(); svSave(); render(); toast('That code does not open the file. Check it once more.'); } },
+  async svCheck() { document.activeElement?.blur?.(); toast('Fetching'); await svFetch(true); toast({none: 'Nothing there yet. Give the job a minute and try again', code: 'The code does not match', net: 'Could not reach GitHub', auth: 'Strava wants a new approval', scope: 'Strava did not allow reading activities', strava: 'Strava did not answer the job. It tries again every hour'}[sv.err] || (svNew().length ? `${plural(svNew().length, 'new activity').replace('activitys', 'activities')} from Strava` : 'Connected. Nothing new')); },
+  svCopy(d) { const t = svCopies[d.v](); if (!t) return toast('Paste the Client ID in step 2 first'); navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => toast('Could not copy. Select the text instead')); },
+  svOff() { confirmSheet('Disconnect Strava here?', 'What you have added stays in your log. The job on GitHub keeps running until you delete it.', 'Disconnect', () => { sv = svEmpty(); svSave(); render(); toast('Disconnected'); }); },
+  svOpen(d) { svSheet(d.v); }, svType(d) { sheet.st.type = d.v; cs(); }, svLevel(d) { sheet.st.level = d.v; cs(); }, svMin(d) { sheet.st.min = Math.max(5, sheet.st.min + 5 * d.d); cs(); },
+  svLeave() { const id = sheet.id; closeSheet(); sv.seen[id] = ['left', Date.now()]; delete sv.edits[id]; svSave(); render(); toast('Left out', 'Undo', () => { delete sv.seen[id]; svSave(); render(); }); },
+  svSaveOne() { const {id, st} = sheet; closeSheet(); if (ui.page?.t === 'checkin') { sv.edits[id] = {...st}; delete sv.seen[id]; svSave(); return render(); } delete sv.seen[id]; sv.edits[id] = {...st}; svDone([svAll().find(x => x.id === id)]); },
+  svAddAll() { svDone(svNew()); },
+  svLvl(d) { const [id, l] = d.v.split(':'), x = svAll().find(o => o.id === id); sv.edits[id] = {type: x.type, min: x.min, level: l}; svSave(); render(); }
+});
+function svDone(list) {
+  const mine = svAdd(list) || []; render(); const b = comeback(db.ill, db.sessions, Date.now());
+  if (mine.some(c => c.level !== 'easy') && b && (b.open || b.left || b.softUntil) && mine.some(c => c.at >= (b.open ? b.from : b.to))) return toast(`Added. ${ILL_COST}`);
+  toast(mine.length === 1 ? `${CARDIO[mine[0].type]}, ${mins(mine[0].min * 6e4)} added` : `${mine.length} added`, 'Undo', () => { const ids = mine.map(c => c.id); db.cardio = db.cardio.filter(c => !ids.includes(c.id)); mine.forEach(c => delete sv.seen[c.sid]); save('cardio'); svSave(); render(); });
+}
+/* in the check-in: shown with a guess, added when the session is built */
+const svCheckin = () => { const l = svNew(); return l.length ? `<h3>New from Strava</h3><p class="mute small">Right level? They are added when you build the session.</p>${l.map(x => `<div class="svci"><button data-a="svOpen" data-v="${x.id}"><strong>${CARDIO[x.type]}, ${mins(x.min * 6e4)}</strong><small>${upper(svWhen(x.a.at))}. ${esc(x.a.n)}</small></button>${segm('svLvl', Object.entries(LEVELS).map(([k, t]) => [x.id + ':' + k, t]), x.id + ':' + x.level)}</div>`).join('')}` : ''; };
+/* coming back from the approval page */
+function svReturn() {
+  const q = new URLSearchParams(location.search); if (q.get('state') !== 'hybrid') return;
+  window.history.replaceState(null, '', location.pathname);
+  if (q.get('code') && !/activity:read/.test(q.get('scope') || '')) { sv.auth = null; ui.svMsg = 'Strava did not get permission to read activities. Approve again and leave every box ticked.'; }
+  else if (q.get('code')) { sv.auth = q.get('code').replace(/[^\w-]/g, ''); ui.svMsg = 'Approved. Now run the job once, step 6'; } else ui.svMsg = 'Nothing was approved on Strava';
+  svSave(); ui.tab = 'settings'; ui.page = {t: 'strava'}; ui.log = false; ui.svGuide = true;
+}
+
+/* =====================================================================
    8. START
    ===================================================================== */
 document.addEventListener('click', e => {
   if (e.target.id === 'back') return closeSheet();
+  if (e.target.closest('a[aria-disabled]')) { e.preventDefault(); return toast('Paste the Client ID in step 2 first'); }
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   if (db.active) unlockAudio();
   A[b.dataset.a]?.(b.dataset, b);
@@ -1929,6 +2270,8 @@ document.addEventListener('input', e => {
   else if (t.id === 'aq') { sheet.st.q = t.value; $('#al').innerHTML = sheet.list(); }
   else if (d.f && t.classList.contains('in')) { const ks = d.f.split('.'); let o = db; ks.slice(0, -1).forEach(k => o = o[k]); o[ks.at(-1)] = d.t === 'num' ? parseNum(t.value) : t.value; if (d.f.startsWith('profile.max.')) db.profile.maxAt[ks[2]] = Date.now(); save(ks[0]); }
   else if ('cycle' in d) { const v = +new Date(t.value + 'T00:00'); if (v) { db.plan.cycleStart = weekStart(v); save('plan'); $('#planNow').textContent = planText(Date.now()); } }
+  else if (d.ill) { const s = sheet.st; if (d.ill === 'note') s.note = t.value; else { const v = +new Date(t.value + 'T00:00'); if (v) s[d.ill] = v; } }
+  else if (d.sv) { sv[d.sv] = t.value.trim(); svSave(); const b = $('#svAuth'), ok = /^\d+$/.test(sv.clientId); if (b) { b.href = b.href.replace(/client_id=[^&]*/, 'client_id=' + encodeURIComponent(sv.clientId)); ok ? b.removeAttribute('aria-disabled') : b.setAttribute('aria-disabled', 'true'); } }
   else if ('why' in d) { sheet.st.reason = t.value; $('#sheet .sf .go').disabled = t.value.trim().length < 3; }
   else if (d.dF) ui.draft[d.dF] = t.value;
   else if (d.place) { placeOf(d.place).name = t.value || 'Place'; save('places'); }
@@ -1940,7 +2283,7 @@ document.addEventListener('input', e => {
 document.addEventListener('touchstart', () => {}, {passive: true});   /* lets iOS show pressed buttons */
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) closeSheet(); });
 let scrollT; $('#main').addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(rememberView, 250); }, {passive: true});
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); keepAwake(); navigator.serviceWorker?.getRegistration?.().then(r => r?.update()).catch(() => {}); } else rememberView(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); keepAwake(); svFetch(); navigator.serviceWorker?.getRegistration?.().then(r => r?.update()).catch(() => {}); } else rememberView(); });
 window.addEventListener('pagehide', rememberView);
 window.addEventListener('storage', e => { if (e.key?.startsWith(PREFIX) && KEYS.includes(e.key.slice(PREFIX.length))) { loadAll(); dirty(); libCache = null; render(); } });
 visualViewport?.addEventListener('resize', () => document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px'));
@@ -1948,13 +2291,16 @@ visualViewport?.addEventListener('resize', () => document.documentElement.style.
 if (loadAll() === 'newer') {
   $('#main').innerHTML = `<div class="wrap"><h1>This app is older than your log</h1><p style="margin:12px 0 20px">Your data was saved by a newer version. Nothing has been changed. Close the app, connect to the internet and open it again.</p><button class="btn go" onclick="location.reload()">Try again</button></div>`;
 } else {
-  save('meta', 'profile', 'plan');
+  save('meta', 'profile', 'plan', 'ill');
   ui.gate = isIOS && !standalone() && !db.profile.done && location.protocol.startsWith('http');
   let v = {}; try { v = JSON.parse(localStorage.getItem(PREFIX + 'view')) || {}; } catch (e) {}
   if (TABS[v.tab]) ui.tab = v.tab;
   if (db.active && (v.log ?? true)) ui.log = true;
   if (ui.log && db.active.func?.run) ui.timer = true;
+  svReturn(); if (sv.key) { svPrune(); svSave(); }
   render(); if (v.y) $('#main').scrollTop = v.y;
+  if (ui.svMsg) { toast(ui.svMsg); document.querySelectorAll('.guide li')[5]?.scrollIntoView({block: 'center'}); }
+  svFetch();
   keepAwake(); setInterval(tick, 200);
 }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -1967,7 +2313,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   }).catch(() => {});
 }
 
-window.hybridLog = {db, LIBRARY, e1rm, kgFor, warmupSets, recordFlags, sessionTotals, readBackup, backupText, exOf, suggest, exById, generate, funcState, coachState};   /* for tests */
+window.hybridLog = {db, LIBRARY, e1rm, kgFor, warmupSets, recordFlags, sessionTotals, readBackup, backupText, exOf, suggest, exById, generate, funcState, coachState, comeback, readActivity};   /* for tests */
 })();
 </script>
 </body>
