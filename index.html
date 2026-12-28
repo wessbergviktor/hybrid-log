@@ -175,7 +175,7 @@ a.li{color:inherit;text-decoration:none}
 .dayb{display:flex;align-items:center;gap:4px;margin:0 -10px}.dayb>div{flex:1;text-align:center}.dayb .icb[disabled]{opacity:.25}
 .hb{padding-top:10px}.hb .row{min-height:74px}.hb .row .v strong{font-size:19px}.hb .row.txt .v em{font-size:15px;margin-top:2px}.hb .row.txt .tin{width:50px;height:50px}
 .hbar{margin-top:18px}.hbar p{display:flex;justify-content:space-between;gap:12px}.hbar p span{color:var(--mute);white-space:nowrap}
-.hbar div{position:relative;height:14px;border:solid var(--line);border-width:3px 0;margin-top:7px}.hbar i{position:absolute;left:0;top:-3px;bottom:-3px;border:solid var(--ink);border-width:3px 0}
+.hbar div{position:relative;height:14px;border:solid var(--line);border-width:3px 0;margin-top:7px}.hbar i{position:absolute;left:0;top:-3px;bottom:-3px;border:solid var(--ink2,var(--ink));border-width:3px 0}
 #yr{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 var(--pad)}#yr::-webkit-scrollbar{display:none}#yr svg{display:block;width:auto;height:auto;stroke:none}#yr text{fill:var(--mute);font-size:12px}
 .hed{display:flex;flex-wrap:wrap;gap:0 6px;align-items:center}.lk{width:100%;min-height:40px;padding-left:2px;font-size:15px;color:var(--mute)}.lk u{color:var(--ink);font-weight:600;text-underline-offset:3px}.hed .in{flex:1;min-width:0}
 
@@ -321,6 +321,31 @@ ol.guide li>div{flex:1;min-width:0}ol.guide li{padding:18px 0}ol.guide b{color:v
 @media (min-height:760px){#timer .many strong{font-size:28px}#timer .many span{font-size:23px}#timer .many{gap:14px}}
 @media (max-height:640px){#tleft{font-size:min(40vw,21vh)}#timer .tc strong{font-size:27px}#timer .many strong{font-size:19px}#timer .many{gap:5px}#timer .tb .btn{min-height:62px}}
 
+/* breathwork */
+#breath{position:fixed;inset:0;z-index:16;background:var(--bg);display:none;flex-direction:column;padding:calc(var(--top) + var(--air) + 6px) 0 calc(var(--bot) + 14px)}
+#breath.on{display:flex}#breath>*{position:relative}#breath canvas{position:absolute;inset:0;width:100%;height:100%}
+#breath .th{display:flex;align-items:center;padding:0 8px;min-height:48px}#breath .th strong{flex:1;text-align:center;font-size:18px}
+#breath .tb{display:flex;gap:10px;padding:10px 18px 0;max-width:560px;width:100%;margin:0 auto}#breath .tb .btn{flex:1;width:auto;min-height:64px;font-size:19px}#breath .tb .wide{flex:2.2}
+#breath .bs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 0 20px}#breath .bs .note{margin-top:16px}#breath h3{margin-bottom:8px}
+.rh{font-weight:600;color:var(--wax);margin-top:4px}sub{font-size:.72em;line-height:0;vertical-align:-.22em}
+#breath .btn.go{background:var(--wax);color:var(--onwax)}#breath .btn[disabled]{opacity:.35}#breath.run .tb .btn:not(.go){box-shadow:inset 0 0 0 2px var(--line)}
+#breath .bm{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 22px;width:100%;max-width:560px;margin:0 auto}
+.bc{position:relative;width:min(66vw,36vh,300px);aspect-ratio:1;flex:none}
+.bc svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);stroke-width:5;stroke:var(--line)}.bc .p{stroke:var(--wax)}
+.bc i{position:absolute;inset:7%;border-radius:50%;border:3px solid var(--wax);transform:scale(.6);overflow:hidden}.bc i::before{content:"";position:absolute;inset:0;background:var(--wax);opacity:.24}
+.bc div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.bc b{font-size:21px;line-height:1.2}.bc .num{font-size:min(20vw,11vh,88px);line-height:.95;min-height:.95em}
+#bsub{min-height:1.4em;margin-top:18px;font-weight:600}.cues{display:flex;gap:9px;margin:10px 0}.cues u{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--mute)}.cues .past{background:var(--mute)}.cues .now{background:var(--wax);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--wax)}
+#bco{min-height:2.8em;max-width:320px}#breath .bw{font-size:14px;line-height:1.35;color:var(--ink);padding:0 22px 10px;max-width:560px;margin:0 auto;text-align:center}
+.bst{display:grid;grid-template-columns:1fr 1fr;text-align:center;max-width:320px;width:100%;margin:0 auto}.bst b{display:block;font:32px/1 var(--num)}.bst span{font-size:15px;color:var(--mute)}
+.bdone .tin{width:96px;height:96px;margin-bottom:20px}.bdone .tin svg{width:48px;height:48px}#breath.done .bm>*+*{margin-top:12px}#breath .lie{font-size:20px;font-weight:600;line-height:1.35}
+.goals{display:grid;grid-template-columns:1fr 1fr;gap:8px}.goals button{min-height:70px;border-radius:14px;background:var(--up);padding:10px 14px}.goals strong{display:block;line-height:1.2}.goals small{display:block;font-size:15px;color:var(--mute);line-height:1.25;margin-top:2px}
+.goals [aria-pressed=true]{background:var(--act);color:var(--onact)}.goals [aria-pressed=true] small{color:inherit}
+.rec .btn.go{background:var(--wax);color:var(--onwax)}.li .flag{color:var(--yellow)}
+.lx{display:flex;align-items:center}.lx .li{flex:1;min-width:0}.phr{display:grid;grid-template-columns:1fr 48px;gap:0 6px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.phr .step{grid-column:1/-1}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center}.bars p{height:110px;display:flex;flex-direction:column-reverse;border-bottom:3px solid var(--line)}.bars p i{background:var(--wax);display:block}.bars p i:last-child{border-radius:6px 6px 0 0}.bars small,.bars span{display:block;font-size:14px;color:var(--mute);min-height:20px}.bars .now{color:var(--ink);font-weight:700}
+@media (max-height:700px){.bc{width:min(56vw,32vh)}#bsub{margin-top:10px}.cues{margin:6px 0}#breath .bw{font-size:13px;padding-bottom:6px}#breath .tb .btn{min-height:56px}.bst b{font-size:26px}}
+@media (max-height:600px){#breath:has(.bw) #bco{display:none}}
+
 /* messages stay clear of the buttons at the bottom */
 :root:has(.dock):not(.logging) #toast{bottom:calc(var(--bot) + 178px)}
 
@@ -332,7 +357,7 @@ ol.guide li>div{flex:1;min-width:0}ol.guide li{padding:18px 0}ol.guide b{color:v
 ol.how{margin:18px 0;padding:0;list-style:none;counter-reset:n}
 ol.how li{counter-increment:n;display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
 ol.how li::before{content:counter(n);font:28px/1 var(--num);color:var(--yellow);width:20px}
-@media (max-width:359px){.mh,.mr{grid-template-columns:96px repeat(7,1fr)}.mr::before{left:96px}.mr span{font-size:15px}.mh i{font-size:12px}.tile{padding:12px}#nav button{font-size:12px}.row .v b{font-size:28px}:root{--lane:66px;--pad:14px}}
+@media (max-width:359px){.mh,.mr{grid-template-columns:96px repeat(7,1fr)}.mr::before{left:96px}.mr span{font-size:15px}.mh i{font-size:12px}.tile{padding:10px 12px;gap:10px}.tiles{gap:8px}#nav button{font-size:12px}.row .v b{font-size:28px}:root{--lane:66px;--pad:14px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}#flash.on{animation:none;opacity:1}}
 </style>
 </head>
@@ -345,6 +370,7 @@ ol.how li::before{content:counter(n);font:28px/1 var(--num);color:var(--yellow);
   <nav id="nav" aria-label="Main"></nav>
 </div>
 <div id="timer" role="dialog" aria-label="Functional timer"></div>
+<div id="breath" role="dialog" aria-label="Breathwork"></div>
 <div id="back"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="flash"></div>
@@ -382,8 +408,8 @@ ol.how li::before{content:counter(n);font:28px/1 var(--num);color:var(--yellow);
    }
    Fields for later stages exist from the start and are null until used.
    ===================================================================== */
-const VERSION = '3.1.0', SCHEMA = 1, PREFIX = 'hybrid.';
-const KEYS = ['meta','profile','settings','places','exercises','sessions','cardio','ill','plan','active','habits','mobility'];
+const VERSION = '3.2.0', SCHEMA = 1, PREFIX = 'hybrid.';
+const KEYS = ['meta','profile','settings','places','exercises','sessions','cardio','ill','plan','active','habits','mobility','breath'];
 /* daily habits start with these four; days are written as 2026-12-28, in local time */
 const HABITS = ['Walk 10,000 steps', 'Breathwork 5 min', 'Mobility 10 min', 'Meditate 5 min'];
 const dkey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -401,8 +427,9 @@ const DEFAULTS = {
   sessions: () => [], cardio: () => [], ill: () => [],
   plan: () => ({phase: 'competition', phases: null, cycleStart: null, sickAt: null, minutes: 60, tests: [], goals: []}),
   active: () => null,
-  habits: () => ({list: HABITS.map((name, i) => ({id: 'h' + (i + 1), name, created: dkey(Date.now() - 4 * 36e5), archived: null, ...(i === 2 && {link: 'mob', min: 10})})), log: {}, auto: {}, dayStart: 4}),
-  mobility: () => ({log: {}, min: {}})
+  habits: () => ({list: HABITS.map((name, i) => ({id: 'h' + (i + 1), name, created: dkey(Date.now() - 4 * 36e5), archived: null, ...(i === 1 && {link: 'breath', min: 5}), ...(i === 2 && {link: 'mob', min: 10})})), log: {}, auto: {}, dayStart: 4}),
+  mobility: () => ({log: {}, min: {}}),
+  breath: () => ({sessions: [], custom: [], opt: {}, sound: true, silent: false, bg: true})
 };
 const MIGRATIONS = {/* 1: data => ({...data, meta: {...data.meta, schema: 2}}) */};
 
@@ -547,6 +574,9 @@ const restLeft = (rest, now) => rest.start + rest.dur * 1000 - now;
 const DAYKEY = /^\d{4}-\d{2}-\d{2}$/;
 const okLog = l => !!l && typeof l === 'object' && Object.entries(l).every(([k, v]) => DAYKEY.test(k) && Array.isArray(v) && v.every(i => typeof i === 'string'));
 const okMobility = m => okLog(m.log) && Object.values(m.min || {}).every(n => typeof n === 'number');
+const okBreath = b => Array.isArray(b.sessions) && b.sessions.every(s => s && s.id && Number.isFinite(s.at) && Number.isFinite(s.sec) && typeof s.name === 'string' && /^(wind|work|cold|hype)$/.test(s.cat))
+  && Array.isArray(b.custom) && b.custom.every(c => c && /^[\w-]+$/.test(c.id) && typeof c.name === 'string' && /^(wind|work|cold|hype)$/.test(c.cat) && Array.isArray(c.phases) && c.phases.length > 1 && c.phases.every(p => p && /^[\w+() ]+$/.test(p.l) && p.d >= 1 && p.d <= 60))
+  && Object.values(b.opt || {}).every(o => o && Object.values(o).every(Number.isFinite));
 const okHabits = h => Array.isArray(h.list) && h.list.every(o => o && /^[\w-]+$/.test(o.id) && typeof o.name === 'string' && DAYKEY.test(o.created) && (o.archived == null || DAYKEY.test(o.archived)) && (o.min == null || typeof o.min === 'number')) && okLog(h.log);
 const union = (a = [], b = []) => [...new Set([...a, ...b])];
 const mergeLogs = (a, b) => Object.fromEntries(union(Object.keys(a), Object.keys(b)).sort().map(k => [k, union(a[k], b[k])]));
@@ -566,7 +596,7 @@ function readBackup(text) {
   const okCar = c => id(c) && typeof c.at === 'number' && CARDIO[c.type] && LEVELS[c.level] && typeof c.min === 'number';
   const okEx = e => id(e) && typeof e.name === 'string' && PARTS[e.part] && UNITS[e.unit] && LOADS[e.load] && num(e.reps) && [e.pat, e.zones, e.kit].every(Array.isArray);
   const list = (l, ok) => Array.isArray(l) && l.every(ok);
-  if (!list(d.sessions, okSes) || !list(d.cardio, okCar) || (d.active && !okSes(d.active)) || (d.ill && !list(d.ill, i => id(i) && typeof i.from === 'number' && num(i.to))) || (d.exercises && !list(d.exercises.custom || [], okEx)) || (d.places && !list(d.places, id)) || (d.habits && !okHabits(d.habits)) || (d.mobility && !okMobility(d.mobility)))
+  if (!list(d.sessions, okSes) || !list(d.cardio, okCar) || (d.active && !okSes(d.active)) || (d.ill && !list(d.ill, i => id(i) && typeof i.from === 'number' && num(i.to))) || (d.exercises && !list(d.exercises.custom || [], okEx)) || (d.places && !list(d.places, id)) || (d.habits && !okHabits(d.habits)) || (d.mobility && !okMobility(d.mobility)) || (d.breath && !okBreath(d.breath)))
     throw new Error('The backup is damaged, so nothing was imported.');
   return {...f, data: d};
 }
@@ -1096,8 +1126,8 @@ function normalise() {
     if (!db.ill.length) { db.ill.push({id: uid(), from: day, to: db.sessions.some(s => s.startedAt > pl.sickAt) ? addDays(day, 1) : null, fever: false, note: ''}); }
     pl.sickAt = null;
   }
-  db.habits.auto ||= {}; db.mobility.min ||= {};
-  const m = db.habits.list.find(h => h.id === 'h3' && h.link === undefined && /mobil|stretch/i.test(h.name)); if (m) Object.assign(m, {link: 'mob', min: +(m.name.match(/(\d+)\s*min/) || [])[1] || 10});      /* 3.0.0 had no Mobility to tick it from */
+  db.habits.auto ||= {}; db.mobility.min ||= {}; db.breath.opt ||= {};
+  for (const [id, link, re, min] of [['h2', 'breath', /breath/i, 5], ['h3', 'mob', /mobil|stretch/i, 10]]) { const m = db.habits.list.find(h => h.id === id && h.link === undefined && re.test(h.name)); if (m) Object.assign(m, {link, min: +(m.name.match(/(\d+)\s*min/) || [])[1] || min}); }      /* made before there was anything to tick them from */
   if (!pl.cycleStart) pl.cycleStart = new Date(now).getDay() === 1 ? weekStart(now) : addDays(weekStart(now), 7);
 }
 function save(...keys) {
@@ -1184,6 +1214,7 @@ const I = Object.fromEntries(Object.entries({
   more: '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g>',
   home: '<path d="m4 11 8-7 8 7v9H4z"/>', gym: '<path d="M7 7v10M17 7v10M3.500 9.500v5M20.500 9.500v5M7 12h10"/>', pin: '<path d="M12 21s7-6.200 7-11a7 7 0 0 0-14 0c0 4.800 7 11 7 11z"/>',
   book: '<path d="M12 6.500C9.500 4.800 6.500 4.500 4 5v13c2.500-.5 5.500-.2 8 1.500 2.500-1.700 5.500-2 8-1.500V5c-2.500-.5-5.500-.2-8 1.500zM12 6.500v13"/>',
+  wind: '<path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h6"/>', sound: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>', mute: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
   chart: '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>',
   erase: '<path d="M9 6h11v12H9l-5-6zM12.500 9.500l4 5M16.500 9.500l-4 5"/>'
 }).map(([k, v]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${v}</svg>`]));
@@ -1235,6 +1266,7 @@ function closeSheet() { const s = sheet; sheet = null; document.documentElement.
 let lastRoute = '';
 const WORKOUT = [['today', 'Today', I.today], ['history', 'History', I.list], ['exercises', 'Exercises', I.bell], ['settings', 'Settings', I.gear]];
 const MOBTABS = [['mday', 'Today', I.check], ['mhist', 'History', I.list], ['mguide', 'Guide', I.book]];
+const BREATH = [['bday', 'Today', I.check], ['blib', 'Techniques', I.wind], ['bhist', 'History', I.list]];
 const HEALTH = [['hday', 'Today', I.check], ['hprog', 'Progress', I.chart], ['hlist', 'Habits', I.list]];
 function render() {
   const root = document.documentElement, main = $('#main');
@@ -1247,7 +1279,7 @@ function render() {
   main.innerHTML = setup ? viewSetup() : ui.log && session() ? viewSession() : ui.page ? PAGES[ui.page.t](ui.page) : TABS[ui.tab]();
   main.scrollTop = route === lastRoute ? y : 0; lastRoute = route; const yr = $('#yr'); if (yr) yr.scrollLeft = yr.scrollWidth;
   $('#head').innerHTML = ui.log && session() ? viewHead() : '';
-  $('#nav').innerHTML = [['home', 'Home', I.home], ...([HEALTH, MOBTABS].find(a => a.some(h => h[0] === ui.tab)) || WORKOUT)]
+  $('#nav').innerHTML = [['home', 'Home', I.home], ...([HEALTH, MOBTABS, BREATH].find(a => a.some(h => h[0] === ui.tab)) || WORKOUT)]
     .map(([k, l, i]) => `<button data-a="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${i}${l}</button>`).join('');
   $('#mini').hidden = !db.active; $('#mini').style.display = db.active && !root.matches('.logging,.setup') ? '' : 'none';
   drawRest(); drawTimer(); tick(); ui.just = null;
@@ -1362,7 +1394,7 @@ const TABS = {
   }
 };
 function noticeList() {
-  const out = [], days = db.sessions.length || db.cardio.length || Object.keys(db.habits.log).length || Object.keys(db.mobility.log).length ? Math.floor((Date.now() - (db.meta.lastExport || db.meta.created)) / 864e5) : 0;
+  const out = [], days = db.sessions.length || db.cardio.length || Object.keys(db.habits.log).length || Object.keys(db.mobility.log).length || db.breath.sessions.length ? Math.floor((Date.now() - (db.meta.lastExport || db.meta.created)) / 864e5) : 0;
   if (!storageOK) out.push('<p><strong>This browser blocks storage.</strong> Nothing you log will be saved. Leave private mode, or open the app from your home screen.</p>');
   if (ui.update) out.push(`<p>A new version is ready. Your log stays as it is.</p><button class="btn go" data-a="update">Restart the app</button>`);
   if (days >= 14) out.push(`<p>${db.meta.lastExport ? `Your last backup is ${days} days old.` : 'You have not made a backup yet.'} If the phone is lost, so is the log.</p><button class="btn" data-a="export">Export a backup</button>`);
@@ -1529,7 +1561,7 @@ function signal(part) {
 }
 let lock = null;
 async function keepAwake() {
-  const want = !!db.active && db.settings.awake && document.visibilityState === 'visible';
+  const want = (!!db.active && db.settings.awake || br?.st === 'run') && document.visibilityState === 'visible';
   try {
     if (want && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); }
     if (!want && lock) { const l = lock; lock = null; await l.release(); }
@@ -1638,7 +1670,7 @@ async function exportData() {
 function importData() {
   const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
   i.onchange = async () => { if (!i.files[0]) return; let b; try { b = readBackup(await i.files[0].text()); } catch (e) { return toast(e.message); }
-    const d = {...b.data, exportedAt: +new Date(b.exportedAt) || null}, n = d.sessions.length, c = d.cardio.length, days = h => { const k = h ? Object.keys(h.log).length : 0; return k ? `, and habits on ${plural(k, 'day')}` : ''; }, have = db.sessions.length + db.cardio.length + Object.keys(db.habits.log).length + Object.keys(db.mobility.log).length;
+    const d = {...b.data, exportedAt: +new Date(b.exportedAt) || null}, n = d.sessions.length, c = d.cardio.length, days = h => { const k = h ? Object.keys(h.log).length : 0; return k ? `, and habits on ${plural(k, 'day')}` : ''; }, have = db.sessions.length + db.cardio.length + Object.keys(db.habits.log).length + Object.keys(db.mobility.log).length + db.breath.sessions.length;
     openSheet(() => ({title: 'Import backup', body: `<p>From ${fmtDate(b.exportedAt, {day: 'numeric', month: 'long', year: 'numeric'})}: ${plural(n, 'strength session')} and ${plural(c, 'conditioning session')}${days(d.habits)}.</p>${have ? `<p style="margin-top:10px">This phone has ${plural(db.sessions.length, 'strength session')} and ${plural(db.cardio.length, 'conditioning session')}${days(db.habits)}. Replace swaps everything, settings too. Combine keeps your settings and adds the sessions that are missing.</p>` : ''}`,
       foot: `<div class="stack"><button class="btn go" data-a="impReplace">${have ? 'Replace everything' : 'Import'}</button>${have ? `<button class="btn" data-a="impMerge">Combine</button>` : ''}</div>`}), {data: d}); };
   i.click();
@@ -1647,7 +1679,7 @@ const hasUndo = () => localStorage.getItem(PREFIX + 'beforeImport') != null;
 function applyImport(d, merge) {
   try { localStorage.setItem(PREFIX + 'beforeImport', JSON.stringify(Object.fromEntries(KEYS.map(k => [k, db[k]])))); } catch (e) { return toast('Not enough storage to import safely. Nothing was changed.'); }
   if (merge) {
-    db.sessions = mergeById(db.sessions, d.sessions, 'startedAt'); db.cardio = mergeById(db.cardio, d.cardio, 'at'); db.ill = mergeById(db.ill, d.ill || [], 'from'); if (d.habits) db.habits = mergeHabits(db.habits, d.habits); if (d.mobility) db.mobility = {log: mergeLogs(db.mobility.log, d.mobility.log), min: {...d.mobility.min, ...db.mobility.min}};
+    db.sessions = mergeById(db.sessions, d.sessions, 'startedAt'); db.cardio = mergeById(db.cardio, d.cardio, 'at'); db.ill = mergeById(db.ill, d.ill || [], 'from'); if (d.habits) db.habits = mergeHabits(db.habits, d.habits); if (d.mobility) db.mobility = {log: mergeLogs(db.mobility.log, d.mobility.log), min: {...d.mobility.min, ...db.mobility.min}}; if (d.breath) db.breath = {...db.breath, sessions: mergeById(db.breath.sessions, d.breath.sessions, 'at'), custom: [...db.breath.custom, ...d.breath.custom.filter(c => !db.breath.custom.some(o => o.id === c.id))], opt: {...d.breath.opt, ...db.breath.opt}};
     db.exercises.custom = [...db.exercises.custom, ...(d.exercises?.custom || []).filter(e => !db.exercises.custom.some(o => o.id === e.id))];
     db.exercises.edits = {...(d.exercises?.edits || {}), ...db.exercises.edits};
   } else KEYS.forEach(k => { if (d[k] !== undefined) { const def = DEFAULTS[k](); db[k] = def && !Array.isArray(def) && d[k] ? {...def, ...d[k]} : d[k]; } });
@@ -2365,7 +2397,8 @@ const stale = at => !at || Date.now() - at > AWAY || hkey(at) !== todayKey();
 let awayAt = 0;
 /* the app often stays in memory for days, so coming back works like opening it */
 function comeBack() {
-  if (!awayAt || !db.profile.done || ui.log || ui.timer || sheet || ui.page || ui.sel) return;
+  if (br && br.st !== 'run' && awayAt && stale(awayAt)) { br = null; drawBreath(); quietAgain(); }
+  if (!awayAt || !db.profile.done || ui.log || ui.timer || br || sheet || ui.page || ui.sel) return;
   if (stale(awayAt)) { ui.tab = 'home'; ui.hday = null; render(); } else if (ui.tab === 'home') render();
 }
 /* one message at a time, the most urgent first */
@@ -2410,8 +2443,8 @@ function weekTable(now) {
   const sick = days.filter(k => k <= k0 && illOn(kdate(k)));
   return `<section class="sec"><h2>This week</h2><div class="count"><b>${n}</b><span class="mute">of ${db.profile.maxSessions} sessions${minutes ? ', ' + mins(minutes * 6e4) : ''}</span></div>
     <div class="mx"><div class="mh" aria-hidden="true"><span></span>${days.map(k => `<i class="${k === k0 ? 'now' : ''}">${name(k)}</i>`).join('')}</div>
-    ${row('Strength', 'red', k => S.has(k) ? 1 : 0)}${row('Conditioning', 'green', k => C.has(k) ? 1 : 0)}${row('Habits', 'ink', k => { const a = habitsOn(k).length; return a ? ticksOn(k).length / a : 0; })}
-    ${row('Mobility', 'violet', k => Math.min(1, mobMin(k) / goalOf('mob')))}
+    ${row('Strength', 'red', k => S.has(k) ? 1 : 0)}${row('Conditioning', 'green', k => C.has(k) ? 1 : 0)}${row('Breathwork', 'blue', k => Math.min(1, breathSec(k) / 60 / goalOf('breath')))}
+    ${row('Mobility', 'violet', k => Math.min(1, mobMin(k) / goalOf('mob')))}${row('Habits', 'ink', k => { const a = habitsOn(k).length; return a ? ticksOn(k).length / a : 0; })}
     ${sick.length ? `<div class="mr ill" role="img" aria-label="Ill: ${sick.map(name).join(', ')}"><span>Ill</span>${days.map(k => `<i>${sick.includes(k) ? '<u></u>' : ''}</i>`).join('')}</div>` : ''}</div></section>`;
 }
 function latest() {
@@ -2431,13 +2464,14 @@ const illLine = i => { const n = illDays(i); return `Ill since ${sameDay(i.from,
 
 Object.assign(TABS, {
   home() {
-    const now = Date.now(), k = todayKey(), ill = illNow(), act = habitsOn(k).length, done = ticksOn(k).length, note = homeNote(now), mm = mobMin(k), goal = goalOf('mob'), row = mobStreak().now;
+    const now = Date.now(), k = todayKey(), ill = illNow(), act = habitsOn(k).length, done = ticksOn(k).length, note = homeNote(now), mm = mobMin(k), goal = goalOf('mob'), row = mobStreak().now, bm = breathMin(k), bgoal = goalOf('breath'), brow = streakOf(breathDays()).now;
     return `<div class="wrap"><div class="hm"><div><h1>${fmtDate(kdate(k), {weekday: 'long'})}</h1><p>${fmtDate(kdate(k), {day: 'numeric', month: 'long'})}${lateNote()}</p><p class="mute">${planText(now)}</p></div><button class="icb" data-a="tab" data-v="settings" aria-label="Settings">${I.gear}</button></div>
       <div class="seg state" role="group" aria-label="How you are"><button data-a="wellNow" aria-pressed="${!ill}">Well</button><button class="sick" data-a="illNow" aria-pressed="${!!ill}">Ill</button></div>
       ${ill ? `<div class="note warnbox"><p><strong>${illLine(ill)}.</strong> Training waits until you have been free of symptoms for at least a day, and your habits don’t count meanwhile.</p><div class="pair"><button class="btn" data-a="illSheet" data-v="${ill.id}">Change</button><button class="btn go" data-a="wellSheet">I’m well again</button></div></div>` : ''}
       ${note ? `<div class="note" style="margin-top:12px">${note}</div>` : ''}
       <div class="tiles">${tile('today', 'red', 'Workout', I.gym, workTile(now))}
         ${tile('hday', 'ink', 'Health Tracking', `<em style="--p:${act ? done / act : 0}">${done}</em>`, {done: act > 0 && done === act, text: act ? `${done} of ${act} done` : 'No habits yet', sub: ill ? 'Paused while ill' : ''})}
+        ${tile('bday', 'blue', 'Breathwork', `<em style="--p:${Math.min(1, bm / bgoal)}">${bm}</em>`, {done: bm >= bgoal, text: bm || breathSec(k) ? `${bm} of ${bgoal} min` : 'Not yet', sub: brow > 1 ? `${brow} days in a row` : ''})}
         ${tile('mday', 'violet', 'Mobility', `<em style="--p:${Math.min(1, mm / goal)}">${mm}</em>`, {done: mm >= goal, text: mm ? `${mm} of ${goal} min` : 'Not yet', sub: row > 1 ? `${row} days in a row` : ''})}</div>
       <section class="sec"><h2>Latest training</h2>${latest()}</section>${weekTable(now)}${progressList(now)}</div>`;
   },
@@ -2564,9 +2598,10 @@ const LONG_HOLD = ['couch', '9090'];
 const moveMin = id => db.mobility.min[id] ?? MOVES[id]?.[2] ?? 0;
 const movesOn = k => (db.mobility.log[k] || []).filter(id => MOVES[id]);
 const mobMin = k => movesOn(k).reduce((a, id) => a + moveMin(id), 0);
-/* days in a row with at least one movement; today is not missed until it is over, and days with illness neither break nor add */
-function mobStreak() {
-  const days = Object.keys(db.mobility.log).filter(k => movesOn(k).length).sort(), has = new Set(days), t = todayKey(); let now = 0, best = 0, run = 0;
+/* days in a row with something done; today is not missed until it is over, and days with illness neither break nor add */
+const mobStreak = () => streakOf(Object.keys(db.mobility.log).filter(k => movesOn(k).length));
+function streakOf(list) {
+  const days = [...list].sort(), has = new Set(days), t = todayKey(); let now = 0, best = 0, run = 0;
   if (!days.length) return {now, best, total: 0};
   for (let k = days[0]; k <= t; k = kshift(k, 1)) { if (has.has(k)) best = Math.max(best, ++run); else if (k !== t && !illOn(kdate(k))) run = 0; }
   return {now: run, best, total: days.length};
@@ -2575,7 +2610,7 @@ function mobStreak() {
 /* ---------- a daily habit that ticks itself ----------
    auto[day][habit]: 1 = the app ticked it, 0 = you took the app's tick away, so it stays away */
 const LINKS = {mob: ['Mobility', mobMin]};
-const goalOf = kind => activeHabits().find(h => h.link === kind)?.min || 10;
+const goalOf = kind => activeHabits().find(h => h.link === kind)?.min || (kind === 'breath' ? 5 : 10);
 function autoTick(kind, k) {
   const H = db.habits, out = [];
   for (const h of habitsOn(k)) if (h.link === kind) {
@@ -2589,7 +2624,7 @@ function autoTick(kind, k) {
 }
 const linkText = h => h.link ? `Ticks itself at ${h.min} min of ${LINKS[h.link][0]}` : 'Ticked by hand';
 function linkSheet(id) {
-  const h = db.habits.list.find(o => o.id === id), st = {link: h.link || '', min: h.min || 10};
+  const h = db.habits.list.find(o => o.id === id), st = {link: h.link || '', min: h.min};
   openSheet(() => ({title: esc(h.name), body: `<h3 style="margin-bottom:8px">How is it ticked?</h3>${segm('lkKind', [['', 'By hand'], ...Object.entries(LINKS).map(([k, v]) => [k, v[0]])], st.link)}
       ${st.link ? `<div style="margin-top:14px">${stepper('Minutes that day', st.min, 'lkMin')}</div><p class="mute">When your ${LINKS[st.link][0]} minutes get there, this habit is ticked for you. You can still change it by hand.</p>` : ''}`,
     foot: `<button class="btn go" data-a="lkSave">Save</button>`}), {st, id});
@@ -2632,8 +2667,342 @@ Object.assign(A, {
   mmore() { ui.mshow = (ui.mshow || 30) + 60; render(); },
   mmin(d) { db.mobility.min[d.v] = Math.max(1, Math.min(30, moveMin(d.v) + +d.d)); save('mobility'); autoTick('mob', todayKey()); render(); },
   mwipe() { confirmSheet('Erase mobility history?', 'Every day of mobility will be gone. Your habits and your training stay. Export a backup first if you might want it back.', 'Erase history', () => { const old = db.mobility.log; db.mobility.log = {}; save('mobility'); render(); toast('Mobility history erased', 'Undo', () => { db.mobility.log = mergeLogs(old, db.mobility.log); save('mobility'); render(); }); }, 'Keep it', true); },
-  hlink(d) { linkSheet(d.v); }, lkKind(d) { sheet.st.link = d.v; cs(); }, lkMin(d) { sheet.st.min = Math.max(1, Math.min(60, sheet.st.min + +d.d)); cs(); },
+  hlink(d) { linkSheet(d.v); }, lkKind(d) { const {st} = sheet; st.link = d.v; if (d.v) st.min ||= d.v === 'breath' ? 5 : 10; cs(); }, lkMin(d) { sheet.st.min = Math.max(1, Math.min(60, sheet.st.min + +d.d)); cs(); },
   lkSave() { const {st, id} = sheet, h = db.habits.list.find(o => o.id === id); closeSheet(); h.link = st.link || null; h.min = st.link ? st.min : null; save('habits'); if (h.link) autoTick(h.link, todayKey()); render(); }
+});
+
+/* =====================================================================
+   7f. BREATHWORK
+   Techniques are data. A run is a list of steps, and every step is measured against the clock, so it is right after a locked screen too.
+   ===================================================================== */
+const WHM_WARN = 'Land only. Never in or near water, in a bath, sauna, standing, or while driving — and never in the minutes before entering water. Low CO2 removes the urge to breathe, so blackout can arrive with no warning. Sit or lie down.';
+const CATS = {wind: ['Wind Down', 'blue'], work: ['Breathwork', 'violet'], cold: ['Cold Exposure', 'ink'], hype: ['Hype Up', 'red']};
+const IN = (d, s = 1) => ({l: 'Inhale', d, s}), OUT = d => ({l: 'Exhale', d, s: .55}), FULL = d => ({l: 'Hold', d, s: 1}), EMPTY = d => ({l: 'Hold', d, s: .55});
+const TECHS = [
+  {id: 'resonance', cat: 'wind', name: 'Resonance Breathing', origin: 'Coherent breathing, HRV research', rhythm: '5 s in, 5 s out', type: 'timed', phases: [IN(5), OUT(5)],
+    desc: 'About 5–6 breaths per minute, the rate at which breathing, heart rate and blood pressure rhythms line up. The best-evidenced technique here for raising vagal tone, and the one to use if you want to track progress with HRV.',
+    coach: ['Nose in, nose out', 'Shoulders soft, jaw loose', 'Let the belly lead', 'No effort at the turnaround']},
+  {id: 'diaphragm', cat: 'wind', name: 'Diaphragmatic Breathing', origin: 'Belly breathing, the baseline skill', rhythm: '6 s in, 6 s out, through the nose', type: 'timed', phases: [IN(6), OUT(6)],
+    desc: 'Slow nasal breaths where the belly rises and the chest stays quiet. Lie down with one hand on the belly and one on the chest. Only the lower hand should move. This is the mechanic underneath every other technique in the app, worth owning before anything else.',
+    coach: ['Lower hand rises, upper hand still', 'Widen the ribs sideways', 'Exhale without pushing', 'Nothing in the neck or shoulders']},
+  {id: '478', cat: 'wind', name: '4-7-8 Breath', origin: 'Dr. Andrew Weil, pranayama', rhythm: 'In 4, hold 7, out 8', type: 'timed', phases: [IN(4), FULL(7), OUT(8)],
+    desc: 'A long hold and a longer exhale. Widely used before sleep. The evidence is mostly on subjective calm and slowed heart rate rather than hard biomarkers. Start with four cycles and build.',
+    coach: ['Tongue behind the top teeth', 'Exhale through pursed lips', 'Empty fully but never force', 'Light-headed? Shorten the hold']},
+  {id: 'physiological', cat: 'wind', name: 'Physiological Sigh', origin: 'Stanford, Yackle and Huberman', rhythm: 'Double inhale, long exhale', type: 'timed', phases: [IN(2, .78), {l: 'Inhale+', d: 1, s: 1}, OUT(6)],
+    desc: 'Two nasal inhales stacked, then a slow complete exhale. Reinflates collapsed alveoli and offloads CO2 fast. The quickest single-breath tool for dropping acute stress mid-day.',
+    coach: ['Second sip is short and sharp', 'Long, unhurried release', 'Two or three rounds is often enough']},
+  {id: '21', cat: 'wind', name: '2:1 Breathing', origin: 'Yoga, pranayama tradition', rhythm: 'Exhale twice the inhale', type: 'timed', ctrls: ['inhale'], phases: o => [IN(o.inhale), OUT(o.inhale * 2)],
+    desc: 'Exhale twice as long as the inhale, no hold. Lengthening the exhale raises vagal tone via lung stretch receptors and the baroreflex. Set the inhale to 4 for the classic 4–8 rhythm. This is a pranayama technique, not a Wim Hof one.',
+    coach: ['Soft, whispering exhale', 'Do not squeeze the last of the air out', 'If the inhale feels rushed, shorten the ratio']},
+
+  {id: 'box', cat: 'work', name: 'Box Breathing', origin: 'Tactical breathing', rhythm: 'In 4, hold 4, out 4, hold 4', type: 'timed', phases: [IN(4), FULL(4), OUT(4), EMPTY(4)],
+    desc: 'Equal inhale, hold, exhale, hold. Balanced rather than sedating, so it keeps you alert while pulling arousal down. Good for the hour before bed when you want to settle without going fully limp.',
+    coach: ['Keep the throat open on the holds', 'Same volume every cycle', 'Eyes soft or closed']},
+  {id: 'wimhof', cat: 'work', name: 'Wim Hof Method', origin: 'Wim Hof, “The Iceman”', rhythm: '30 power breaths and holds', type: 'wimhof', power: true, warn: WHM_WARN,
+    desc: '30–40 deep breaths, then a relaxed exhale hold, then a 15-second recovery hold on a full inhale. The hyperventilation drops CO2 and drives adrenaline. Oxygen only falls during the retention. Note the retention is on a relaxed exhale, not a forced-empty one.',
+    coach: ['In through the nose, out through the mouth, no force', 'Tingling and light-headedness are expected']},
+  {id: 'whm_immune', cat: 'work', name: 'Anti-Inflammatory Protocol', origin: 'Radboud UMC, Kox and Zwaag', rhythm: '4 rounds, morning, fasted', type: 'wimhof', power: true, rounds: 4, warn: WHM_WARN,
+    desc: 'The Wim Hof protocol from the Radboud endotoxin trials: four rounds, morning, empty stomach. The adrenaline surge dampens TNF-alpha, IL-6 and IL-8 and raises IL-10. Two things worth holding on to. It suppresses inflammation rather than boosting immunity, so it is not a tool for an active infection. And in the 2022 study, on healthy young men, the breathing worked on its own while cold training alone did not. Together they worked best.',
+    coach: ['Empty stomach, lying down', 'Four rounds, no rush between them', 'Your cold routine adds to it, but is not required', 'Not for use while acutely ill']},
+  {id: 'whm_recovery', cat: 'work', name: 'Recovery Reset', origin: 'Wim Hof Method, the recovery breath', rhythm: 'Full inhale, hold 15 s, release', type: 'timed', phases: [IN(4), FULL(15), OUT(8), {l: 'Rest', d: 6, s: .62}],
+    desc: 'The recovery breath on its own, without the hyperventilation: a deep inhale held for 15 seconds while you deliberately soften the face, shoulders and chest, then a long release. Trains the switch from high arousal back to calm. Safe to run any time, including after training or a hard meeting.',
+    coach: ['Scan: forehead, jaw, shoulders, chest', 'Hold should feel full, not strained', 'Release slowly, do not dump the air', 'This is the part most people skip']},
+  {id: 'co2table', cat: 'work', name: 'CO2 Tolerance Ladder', origin: 'Apnea training, static tables', rhythm: '6 holds, shrinking rest', type: 'seq', ctrls: ['hold'], holds: true, warn: 'Seated or lying down, on land. Stop immediately if you feel faint.',
+    desc: 'Fixed breath holds with progressively shorter recovery. Trains tolerance to rising CO2, the actual limiter on breath-hold comfort, without pushing into deep hypoxia. Hold on a relaxed exhale, never a forced one, and stop any round that starts to feel like a fight.',
+    coach: ['Relaxed exhale, then hold', 'Contractions are normal, panic is not', 'Shorten the hold before you shorten the rest', 'Seated or lying down. Never in water.']},
+  {id: 'tummo', cat: 'work', name: 'Tummo Breathing', origin: 'Tibetan Buddhist tradition', rhythm: 'Power breaths and retention', type: 'wimhof', power: true, warn: WHM_WARN,
+    desc: 'Tibetan “inner fire” practice. Forceful diaphragmatic breathing with holds and visualisation to generate heat and deep meditative states. Structurally close to the Wim Hof Method. Brain imaging work suggests much of the heat comes from sustained intercostal muscle activity.',
+    coach: ['Visualise heat at the base of the spine', 'Hold the breath low, not in the throat', 'Warmth spreads outward on each round']},
+  {id: 'altnostril', cat: 'work', name: 'Alternate Nostril', origin: 'Nadi Shodhana pranayama', rhythm: 'In left, out right, then switch', type: 'timed', phases: [['Left in', 1], ['Hold', 1], ['Right out', .55], ['Hold', .55], ['Right in', 1], ['Hold', 1], ['Left out', .55], ['Hold', .55]].map(([l, s]) => ({l, d: 4, s})),
+    desc: 'Inhale through the left nostril, hold, exhale through the right, hold. Then the other way around, four seconds each. Slow, symmetrical and undemanding, useful when you want focus without stimulation.',
+    coach: ['Thumb closes right, ring finger closes left', 'Light touch, do not press the nostril flat', 'Switch sides after the exhale']},
+
+  {id: 'preplunge', cat: 'cold', name: 'Pre-Plunge Prep', origin: 'Cold immersion, on land only', rhythm: '4 s in, 6 s out, 2 min', type: 'timed', dur: 2, water: true, phases: [IN(4), OUT(6)], warn: 'Do not run Wim Hof or any power-breathing rounds before entering water, including on the bank. Drownings have been linked to it.',
+    desc: 'Calm, slow nasal breathing before entry, deliberately not power breathing. Settles baseline arousal so the cold shock response has less to amplify. Finish this on land, return to normal breathing, then walk in slowly and keep your head above water.',
+    coach: ['Feet planted, shoulders down', 'Decide your exit time before you go in', 'Slow entry, do not jump', 'Never alone in open water']},
+  {id: 'coldshock', cat: 'cold', name: 'Cold Shock Control', origin: 'Cold water immersion physiology', rhythm: '4 s in, 6 s out through pursed lips', type: 'timed', dur: 3, water: true, phases: [IN(4), OUT(6)],
+    desc: 'For the first 60–90 seconds in the water. The gasp reflex peaks within about 30 seconds and fades over 2–3 minutes. Long whispered exhales through pursed lips override the involuntary hyperventilation and keep blood flow to the brain steady. It habituates fast: after roughly 5–6 short exposures the reflex is about half as strong, which is why frequency beats duration.',
+    coach: ['Do not gasp, long whispered exhale', 'Shoulders under, hands relaxed', 'It eases at 60–90 seconds', 'Get out on your plan, not on your mood']},
+  {id: 'horsestance', cat: 'cold', name: 'Horse Stance Rewarm', origin: 'Wim Hof Method, after the plunge', rhythm: '5 s in, 5 s out, through the nose', type: 'timed', phases: [IN(5), OUT(5)],
+    desc: 'Wide stance, knees bent, slow rhythmic sweeps of the arms and upper body while breathing calmly through the nose. Heat comes from large muscle groups instead of waiting for shivering. Skip the hot shower or sauna straight afterwards. Warming the skin fast can drop your blood pressure and make you faint. Dry off, dress the torso first, keep moving gently for 10–15 minutes.',
+    coach: ['Feet wide, knees soft, weight low', 'Sweep the arms wide on the inhale', 'Gentle twist through the ribs on the exhale', 'Nasal only, no hyperventilating', 'No hot shower yet']},
+
+  {id: 'kapalabhati', cat: 'hype', name: 'Kapalabhati', origin: 'Hatha yoga, “Skull Shining Breath”', rhythm: 'Sharp exhales, passive inhales', type: 'kap', passive: true, power: true, warn: 'Not during pregnancy, or with heart disease, high blood pressure or epilepsy. Empty stomach. Seated, never near water.',
+    desc: 'Sharp rhythmic exhales with passive inhales. Clears the respiratory tract and raises alertness quickly. Three rounds of 30.',
+    coach: ['Sharp abdominal snap on each exhale', 'Let the inhale happen by itself', 'Face and shoulders stay still']},
+  {id: 'bhastrika', cat: 'hype', name: 'Bhastrika', origin: 'Pranayama, “Bellows Breath”', rhythm: 'Forceful in and out', type: 'kap', power: true, warn: 'Not during pregnancy or with heart conditions. Start slow and stop if dizzy. Seated, never near water.',
+    desc: 'Rapid, forceful inhales and exhales, both active. More intense than Kapalabhati. Raises arousal fast. Useful before training, poor within three hours of sleep.',
+    coach: ['Equal force in both directions', 'Ribs expand, shoulders stay down', 'Stop early if the head swims']},
+  {id: 'breathfire', cat: 'hype', name: 'Breath of Fire', origin: 'Kundalini yoga', rhythm: 'Fast, even, through the nose', type: 'kap', power: true, warn: 'Not during pregnancy. Begin with 30-second sessions and build gradually. Seated, never near water.',
+    desc: 'Rapid continuous nasal breathing at an even in/out rhythm. Builds heat and alertness. Begin with 30-second bouts and extend over weeks rather than days.',
+    coach: ['Nasal only, even and light', 'Navel pumps, chest stays quiet', 'Build the duration slowly over weeks']}
+];
+const SAFETY = 'Power-breathing techniques (Wim Hof, Tummo, Kapalabhati, Bhastrika, Breath of Fire) are done seated or lying down, on land, away from water — never in a bath, pool, lake, sauna, or while driving or standing. Low CO2 removes the urge to breathe, so blackout can arrive without warning. Skip breath holds and forceful breathing if you are pregnant, have heart disease, arrhythmia, uncontrolled high blood pressure, epilepsy, or a history of fainting. Never cold-plunge alone in open water.';
+const PHASE_LABELS = ['Inhale', 'Hold', 'Exhale', 'Hold (empty)', 'Inhale+', 'Rest'], MAX_PHASES = 6;
+const co = s => esc(s).replace(/CO2/g, 'CO<sub>2</sub>');
+const ownTech = c => ({...c, origin: 'Your own', rhythm: c.phases.map(p => `${p.l} ${p.d}`).join(', '), type: 'timed', own: true, coach: [], phases: c.phases.map(p => ({...p, s: ['Inhale', 'Inhale+', 'Hold'].includes(p.l) ? 1 : p.l === 'Rest' ? .62 : .55}))});
+const techBy = id => TECHS.find(t => t.id === id) || (c => c && ownTech(c))(db.breath.custom.find(c => c.id === id));
+const techOpts = t => ({dur: t.dur || 5, inhale: 4, pace: t.type === 'kap' ? 0 : 1, rounds: t.rounds || 3, hold: 30, ...db.breath.opt[t.id]});
+
+/* ---------- the steps ---------- */
+const KAP_PACE = [900, 550, 340], WH_PACE = [3, 2, 1], LADDER = [90, 75, 60, 45, 35, 30], BREATHS = 30;
+const phasesOf = (t, o) => typeof t.phases === 'function' ? t.phases(o) : t.phases;
+/* step number i of a technique, or null when it is over. d = seconds, s = size of the circle, n = number to show instead of the countdown */
+function stepOf(t, o, i) {
+  if (t.type === 'timed') { const P = phasesOf(t, o), k = i % P.length; return {...P[k], cue: k, cyc: Math.floor(i / P.length)}; }
+  if (t.type === 'seq') { const r = Math.floor(i / 2); return r >= LADDER.length ? null : i % 2 ? {l: 'Hold', d: o.hold, s: .55, sub: `Hold ${r + 1} of 6`, cue: r, cyc: r} : {l: 'Breathe', d: LADDER[r], s: .74, sub: `Recover ${r + 1} of 6`, cue: r, cyc: r}; }
+  if (t.type === 'kap') {
+    const r = Math.floor(i / (2 * BREATHS + 1)), j = i % (2 * BREATHS + 1), d = KAP_PACE[o.pace] / 2000, sub = `Round ${r + 1} of 3, ${BREATHS} breaths`;
+    if (r > 2 || r === 2 && j === 2 * BREATHS) return null;
+    if (j === 2 * BREATHS) return {l: 'Rest', d: 4, s: .65, sub: 'Breathe normally', cue: r, cyc: r + 1, n: ''};
+    return j % 2 ? {l: t.passive ? 'Let it in' : 'Inhale', d, s: t.passive ? .72 : .82, sub, cue: r, cyc: r, n: (j + 1) / 2, quiet: true} : {l: 'Exhale', d, s: .57, sub, cue: r, cyc: r, n: j / 2 + 1};
+  }
+  const m = 2 * BREATHS + 3, r = Math.floor(i / m), j = i % m, d = WH_PACE[o.pace] / 2, last = r === o.rounds - 1;
+  if (r >= o.rounds || last && j === m - 1) return null;
+  if (j < 2 * BREATHS) return {l: j % 2 ? 'Exhale' : 'Inhale', d, s: j % 2 ? .6 : 1, sub: `Round ${r + 1} of ${o.rounds}, ${BREATHS} power breaths`, n: Math.floor(j / 2) + 1, cue: r, cyc: r};
+  if (j === 2 * BREATHS) return {l: 'Hold', d: Infinity, s: .55, sub: 'Relaxed exhale. Hold, stay soft', cue: r, cyc: r, tone: 'low', wait: true, tip: 'Tap Next phase when the urge to breathe arrives'};
+  if (j === 2 * BREATHS + 1) return {l: 'Recovery', d: 15, s: 1, sub: 'Full inhale. Hold for 15 seconds, soften', cue: r, cyc: r, tone: 'hold', tip: 'Soften face, shoulders and chest'};
+  return {l: 'Rest', d: 4.5, s: .65, sub: 'Breathe normally for a few moments', n: '', cue: r, cyc: r + 1, tip: ''};
+}
+const cuesOf = (t, o) => t.type === 'timed' ? phasesOf(t, o).length : t.type === 'seq' ? LADDER.length : t.type === 'kap' ? 3 : o.rounds;
+/* moves a run forward to the time now. A pause of more than five minutes with nothing left to count means the phone was put away. */
+const IDLE = 5 * 6e4;
+function advance(b, now) {
+  const max = b.t.type === 'timed' && b.o.dur ? b.at + b.o.dur * 6e4 : Infinity, before = b.i;
+  if (now - b.seen > IDLE && max === Infinity && (b.step.d === Infinity || b.t.type === 'timed')) return finishAt(b, b.seen);
+  for (;;) {
+    const end = b.stepAt + b.step.d * 1000; if (Math.min(end, max) > now) break;
+    if (max <= end) return finishAt(b, max, true);
+    const next = stepOf(b.t, b.o, b.i + 1); if (!next) { b.cyc = b.step.cyc + 1; return finishAt(b, end, true); }
+    b.i++; b.step = next; b.stepAt = end; b.cyc = next.cyc;
+  }
+  if (now - b.seen > IDLE && b.step.wait) return finishAt(b, b.stepAt);
+  b.seen = now; return b.i !== before ? 'step' : '';
+}
+const finishAt = (b, t, whole = false) => { b.endAt = t; b.whole = whole; return 'end'; };
+
+/* ---------- sound: bowl tones, ticks and four soundscapes, all made here ---------- */
+const TONE = {in: 659, hold: 494, out: 392, low: 294};
+const toneOf = p => p.tone || (/in\b|inhale/i.test(p.l) ? 'in' : /hold/i.test(p.l) ? 'hold' : /out\b|exhale/i.test(p.l) ? 'out' : 'low');
+function breathAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = db.breath.silent && db.breath.sound ? 'playback' : 'ambient';
+    audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume();
+  } catch (e) {}
+}
+function ring(f, vol, len, at = 0) { const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len); }
+const bowl = f => { if (db.breath.sound && audio) try { ring(f, .22, 1.8); ring(f * 2.756, .04, 1.1); } catch (e) {} };
+const softTick = () => { if (db.breath.sound && audio) try { ring(880, .07, .12); } catch (e) {} };
+/* each soundscape owns its nodes, so stopping one never silences the next */
+function soundscape(cat) {
+  if (!db.breath.sound || !audio) return null;
+  try {
+    const c = audio, out = c.createGain(), nodes = []; let timer = 0; out.gain.value = 0; out.connect(c.destination);
+    const add = (type, f, vol, lfo, depth, filter) => { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), d = c.createGain(); o.type = type; o.frequency.value = f; g.gain.value = vol; l.frequency.value = lfo; d.gain.value = depth; l.connect(d).connect(o.frequency);
+      if (filter) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = filter; o.connect(lp).connect(g); } else o.connect(g); g.connect(out); o.start(); l.start(); nodes.push(o, l); };
+    const noise = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), data = noise.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const hiss = (type, f, q, vol, sweep) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = vol; s.connect(b).connect(g).connect(out); s.start(); nodes.push(s);
+      if (sweep) { const l = c.createOscillator(), d = c.createGain(); l.frequency.value = .045; d.gain.value = sweep; l.connect(d).connect(b.frequency); l.start(); nodes.push(l); } };
+    let level = .8;
+    if (cat === 'wind') { level = .85; hiss('bandpass', 1400, .8, .13); hiss('bandpass', 3200, .5, .08); hiss('bandpass', 600, 1.2, .06); [110, 165, 220].forEach((f, i) => add('sine', f, [.07, .04, .02][i], .1 + i * .03, .8)); }
+    if (cat === 'cold') { hiss('lowpass', 700, 1.5, .16, 380); hiss('highpass', 4200, .7, .028); [98, 147, 294].forEach((f, i) => add('sine', f, [.055, .032, .014][i], .05 + i * .017, .5)); }
+    if (cat === 'work') { [41.2, 82.4, 123.5, 164.8].forEach((f, i) => add('sine', f, [.09, .05, .025, .012][i], .07 + i * .02, .3)); add('sine', 528, .018, .12, 2); }
+    if (cat === 'hype') { level = .75; [73.4, 110, 146.8].forEach((f, i) => add('sawtooth', f, [.055, .03, .015][i], .2 + i * .1, 1.5, 300 + i * 80));
+      const beat = 60 / 128; let next = c.currentTime + .1;
+      const drums = () => { while (next < c.currentTime + .25) { for (const k of [0, 1.5, 2, 3.5]) { const t = next + k * beat, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(38, t + .18); g.gain.setValueAtTime(.55, t); g.gain.exponentialRampToValueAtTime(.001, t + .28); o.connect(g).connect(out); o.start(t); o.stop(t + .3);
+            if (k === 2 || k === 3.5) { const s = c.createBufferSource(), h = c.createBiquadFilter(), n = c.createGain(); s.buffer = noise; h.type = 'highpass'; h.frequency.value = 1800; n.gain.setValueAtTime(.18, t); n.gain.exponentialRampToValueAtTime(.001, t + .1); s.connect(h).connect(n).connect(out); s.start(t); s.stop(t + .12); } } next += beat * 4; } timer = setTimeout(drums, 100); };
+      drums(); }
+    out.gain.linearRampToValueAtTime(level, c.currentTime + 3);
+    return {stop() { clearTimeout(timer); const t = c.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + 2); setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); out.disconnect(); }, 2200); }};
+  } catch (e) { return null; }
+}
+
+/* ---------- moving backgrounds, in the colours of the app ---------- */
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function scenery(cv, cat) {
+  const x = cv.getContext('2d'), css = getComputedStyle(document.documentElement), hex = n => { const h = css.getPropertyValue('--' + n).trim().slice(1), f = h.length === 3 ? [...h].map(c => c + c).join('') : h; return [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16)); };
+  const C = Object.fromEntries(['up', 'up2', 'ink', 'red', 'yellow', 'blue', 'violet'].map(n => [n, hex(n)])), ink = (n, a) => `rgba(${C[n]},${a})`, wax = CATS[cat][1], R = Math.random; let W = 0, H = 0, P = [], raf = 0, f = 0, on = true;
+  const size = () => { const r = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * r; cv.height = H * r; x.setTransform(r, 0, 0, r, 0, 0);
+    P = Array.from({length: {wind: 50, work: 60, cold: 70, hype: 36}[cat]}, () => ({x: R() * W, y: R() * H, r: R(), v: .4 + R(), p: R() * 6.3})); };
+  const glow = (cx, cy, r, n, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, ink(n, a)); g.addColorStop(1, ink(n, 0)); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); };
+  const ridge = (n, pts) => { x.fillStyle = ink(n, n === 'up2' ? .45 : .8); x.beginPath(); x.moveTo(0, H); pts.forEach((y, i) => x.lineTo(W * i / (pts.length - 1), H * y)); x.lineTo(W, H); x.fill(); };
+  const paint = () => {
+    x.clearRect(0, 0, W, H);
+    if (cat === 'wind') { for (let i = 0; i < 6; i++) glow(W * (.15 + .16 * i) + Math.sin(f / 240 + i) * 30, H * (.5 + .09 * i) - Math.sin(f / 300 + i * 2) * 40, 90 + i * 14, wax, .07);
+      x.lineWidth = 1; for (const p of P) { p.y += p.v * 2.6; p.x += p.v * .45; if (p.y > H) { p.y = -20; p.x = R() * W; } x.strokeStyle = ink(wax, .08 + p.r * .2); x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x + 3, p.y + 10 + p.r * 14); x.stroke(); } }
+    if (cat === 'work') { for (const p of P) { x.fillStyle = ink('ink', (.15 + p.r * .45) * (.6 + .4 * Math.sin(f / 40 + p.p))); x.beginPath(); x.arc(p.x, p.y * .6, .6 + p.r, 0, 7); x.fill(); }
+      glow(W * .72, H * .14, H * .3, wax, .12); ridge('up', [.7, .6, .68, .55, .66, .58, .67, .54, .64, .69]); ridge('up2', [.86, .8, .84, .76, .82, .75, .81, .73, .8, .84]);
+      for (let i = 0; i < 4; i++) glow((W * (.1 + .3 * i) + f * .12) % (W + 240) - 120, H * (.72 + .05 * i), 130, wax, .07); }
+    if (cat === 'cold') { const g = x.createLinearGradient(0, H * .55, 0, H * .8); g.addColorStop(0, ink('ink', 0)); g.addColorStop(.6, ink('ink', .07)); g.addColorStop(1, ink('ink', 0)); x.fillStyle = g; x.fillRect(0, H * .55, W, H * .25); ridge('up', [.8, .78, .81, .77, .8, .76, .79, .78]);
+      for (const p of P) { p.y += p.v * .4; p.x += Math.sin(f / 60 + p.p) * .25; if (p.y > H) { p.y = -4; p.x = R() * W; } x.fillStyle = ink('ink', .12 + p.r * .4); x.beginPath(); x.arc(p.x, p.y, .7 + p.r * 1.7, 0, 7); x.fill(); } }
+    if (cat === 'hype') { glow(W / 2, H * 1.05, H * .6, 'red', .2 + .06 * Math.sin(f / 25)); ridge('up', [.78, .66, .75, .6, .73, .63, .7, .57, .71, .65, .74]); ridge('up2', [.9, .82, .88, .79, .86, .77, .85, .8, .88]);
+      x.lineWidth = 2; for (const p of P) { p.y -= p.v * 3; if (p.y < -60) { p.y = H + R() * 60; p.x = R() * W; } const n = p.r > .6 ? 'yellow' : 'red', l = 16 + p.r * 40, g = x.createLinearGradient(0, p.y + l, 0, p.y); g.addColorStop(0, ink(n, 0)); g.addColorStop(1, ink(n, .15 + p.r * .4)); x.strokeStyle = g; x.beginPath(); x.moveTo(p.x, p.y + l); x.lineTo(p.x, p.y); x.stroke(); } }
+  };
+  const loop = () => { if (!on) return; raf = requestAnimationFrame(loop); if (++f % 2) return; paint(); };
+  size(); if (calm()) paint(); else loop();
+  return {stop() { on = false; cancelAnimationFrame(raf); }, size() { size(); if (calm()) paint(); }};
+}
+
+/* ---------- what speaks against a technique right now. It warns, it never locks. ---------- */
+function against(t, now) {
+  const hard = t.power || t.holds || t.water, i = illNow(), s = db.sessions.at(-1), out = [];
+  if (hard && i) out.push({ask: true, text: 'You are ill. Power breathing, long holds and cold are extra stress on a body that is busy getting well. A calm technique is the better choice.'});
+  if (hard && db.active) out.push({ask: true, text: 'You have a strength session running. This can leave you light-headed under the bar. Finish the session first, or pick a calm technique.'});
+  if (t.water && s && now - s.endedAt < 6 * 36e5 && now >= s.endedAt) out.push({text: `You finished a strength session ${ago2(now - s.endedAt)} ago. Cold water this close to it can cost you some of the strength and muscle you trained for. After ${hhmm(s.endedAt + 6 * 36e5)} is better.`});
+  return out;
+}
+const hhmm = t => new Date(t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+const ago2 = ms => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? plural(m, 'minute') : plural(Math.round(m / 60), 'hour'); };
+
+/* ---------- the player ---------- */
+let br = null;
+const ringLen = 760;
+function openTech(id, dur) { const t = techBy(id); if (!t) return; br = {t, st: 'ready', o: {...techOpts(t), ...(dur && {dur})}}; drawBreath(); }
+function drawBreath() {
+  const el = $('#breath'); el.className = br ? 'on ' + br.st : ''; if (!br) { el.innerHTML = ''; return; }
+  const {t, o} = br, wx = `--wax:var(--${CATS[t.cat][1]})`, B = db.breath; el.style.cssText = wx;
+  if (br.st === 'ready') {
+    const c = t.ctrls || [], y = $('#breath .bs')?.scrollTop || 0;
+    el.innerHTML = `<div class="th"><button class="icb" data-a="brClose" aria-label="Back">${I.back}</button><strong>${CATS[t.cat][0]}</strong><span style="width:48px"></span></div>
+      <div class="bs"><div class="wrap"><h1>${co(t.name)}</h1><p class="rh">${co(t.rhythm)}</p><p class="mute">${co(t.origin)}</p>${t.desc ? `<p style="margin-top:14px">${co(t.desc)}</p>` : ''}
+        ${t.warn ? `<div class="note warnbox"><p><strong>Read this first.</strong> ${co(t.warn)}</p></div>` : ''}
+        ${against(t, Date.now()).map(a => `<div class="note warnbox"><p>${a.text}</p></div>`).join('')}
+        <section class="sec">${t.type === 'timed' ? `<h3>How long</h3><div class="g3">${[2, 3, 5, 10, 15, 0].map(n => chip('brDur', n, n ? n + ' min' : 'Open', o.dur === n)).join('')}</div>` : ''}
+        ${c.includes('inhale') ? `<div style="margin-top:14px">${stepper(`Inhale, seconds. Exhale ${o.inhale * 2}`, o.inhale, 'brIn')}</div>` : ''}
+        ${c.includes('hold') ? `<h3>Each hold</h3><div class="g4">${[20, 30, 40, 50].map(n => chip('brHold', n, n + ' s', o.hold === n)).join('')}</div>` : ''}
+        ${t.type === 'wimhof' ? `<h3>Rounds</h3>${segm('brRounds', [[3, '3'], [4, '4'], [5, '5']], o.rounds)}<h3 style="margin-top:18px">Pace, seconds a breath</h3>${segm('brPace', [[0, 'Slow, 3'], [1, 'Normal, 2'], [2, 'Fast, 1']], o.pace)}` : ''}
+        ${t.type === 'kap' ? `<h3>Pace</h3>${segm('brPace', [[0, 'Slow'], [1, 'Medium'], [2, 'Fast']], o.pace)}` : ''}</section>
+        <section class="sec">${toggle('brSet', 'sound', 'Sound', 'A tone for each phase and a soundscape behind it', B.sound)}${B.sound ? toggle('brSet', 'silent', 'Play in silent mode', navigator.audioSession ? 'Heard even when the phone is muted. Stops other music' : 'This browser can’t do it', B.silent) : ''}${toggle('brSet', 'bg', 'Moving background', '', B.bg)}</section></div></div>
+      <div class="tb"><button class="btn go" data-a="brBegin">Begin</button></div>`;
+    $('#breath .bs').scrollTop = y; return;
+  }
+  if (br.st === 'run') {
+    const n = cuesOf(t, o);
+    el.innerHTML = `${B.bg ? '<canvas></canvas>' : ''}<div class="th"><button class="icb ${B.sound ? '' : 'off'}" data-a="brSound" aria-label="Sound" aria-pressed="${B.sound}">${B.sound ? I.sound : I.mute}</button><strong>${co(t.name)}</strong><span style="width:48px"></span></div>
+      <div class="bm" data-a="brNext"><div class="bc"><svg viewBox="0 0 252 252" aria-hidden="true"><circle cx="126" cy="126" r="121"/><circle class="p" cx="126" cy="126" r="121" stroke-dasharray="${ringLen}" stroke-dashoffset="${ringLen}"/></svg><i></i><div><b id="bl"></b><span class="num" id="bn"></span></div></div>
+        <p id="bsub"></p><div class="cues">${Array.from({length: n}, () => '<u></u>').join('')}</div><p id="bco" class="mute"></p></div>
+      ${t.warn ? `<p class="bw">${co(t.warn)}</p>` : ''}
+      <div class="bst"><div><b id="bcy">0</b><span>${t.type === 'timed' ? 'Cycles' : t.type === 'seq' ? 'Holds' : 'Rounds'}</span></div><div><b id="bel">0:00</b><span>${t.type === 'timed' && o.dur ? `of ${o.dur} min` : 'Elapsed'}</span></div></div>
+      <div class="tb"><button class="btn" data-a="brEnd">End</button>${t.type === 'wimhof' ? '<button class="btn go wide" data-a="brNext" id="bnx" disabled>Next phase</button>' : ''}</div>`;
+    return;
+  }
+  const sec = Math.round((br.endAt - br.at) / 1000), k = hkey(br.at), goal = goalOf('breath'), m = breathMin(k);
+  el.innerHTML = `<div class="th"><span style="width:48px"></span><strong>${co(t.name)}</strong><span style="width:48px"></span></div>
+    <div class="bm">${br.saved ? `<div class="bdone"><span class="tin">${I.check}</span></div>` : ''}<h1>${br.whole ? 'Complete' : 'Stopped'}</h1>
+      ${t.type === 'wimhof' ? '<p class="lie">Lie still and breathe freely. Stay down for a few minutes before you stand up.</p>' : t.power || t.holds ? '<p class="lie">Breathe freely. Stay seated until your head is completely clear.</p>' : ''}
+      <p class="mute">${br.saved ? `${clock(sec * 1000)} saved. ${m} of ${goal} min today.${br.got ? ` ${esc(br.got.name)} is ticked off in Health Tracking.` : ''}` : 'Shorter than a minute, so it isn’t saved.'}</p></div>
+    <div class="tb"><button class="btn go" data-a="brClose">Done</button></div>`;
+}
+const cueText = i => { const c = br.t.coach; return c.length ? co(c[i % c.length]) : ''; };
+/* puts the step on the screen; `late` = seconds of it that have already passed */
+function showStep(sound) {
+  const p = br.step, late = (Date.now() - br.stepAt) / 1000, left = Math.max(.05, p.d - late), beat = p.d < 2, disc = $('#breath .bc i'), arc = $('#breath .p');
+  $('#bl').textContent = p.l; $('#bsub').textContent = p.sub || ''; $('#bcy').textContent = p.cyc;
+  disc.style.transition = `transform ${p.d === Infinity ? 1.5 : left}s ${beat ? 'ease' : 'cubic-bezier(.4,0,.2,1)'}`; disc.style.transform = `scale(${p.s})`;
+  arc.style.transition = 'none'; arc.style.strokeDashoffset = p.d === Infinity ? ringLen : ringLen * (1 - Math.min(1, late / p.d)); void arc.getBoundingClientRect(); if (p.d !== Infinity) { arc.style.transition = `stroke-dashoffset ${left}s linear`; arc.style.strokeDashoffset = 0; }
+  document.querySelectorAll('#breath .cues u').forEach((u, i) => u.className = i < p.cue ? 'past' : i === p.cue ? 'now' : '');
+  $('#bco').innerHTML = p.tip ?? cueText(Math.max(0, br.co)); const nx = $('#bnx'); if (nx) nx.disabled = !p.wait; $('#breath .bm').classList.toggle('wait', !!p.wait);
+  if (sound && !p.quiet) bowl(TONE[toneOf(p)]); br.shown = null;
+}
+function breathTick() {
+  if (br?.st !== 'run') return;
+  const now = Date.now(), r = advance(br, now); if (r === 'end') return endBreath(); if (r === 'step') showStep(true);
+  const p = br.step, el = (now - br.stepAt) / 1000, n = p.n ?? (p.wait ? Math.floor(el) : Math.ceil(p.d - el)), s = Math.floor((now - br.at) / 1000);
+  if (n !== br.shown) { $('#bn').textContent = n; if (p.n === undefined && !p.wait && br.shown !== null && n > 0 && n <= 3) softTick(); br.shown = n; }
+  if (s !== br.sec) { br.sec = s; $('#bel').textContent = clock(s * 1000); const c = Math.floor(s / 14); if (c !== br.co) { br.co = c; if (p.tip === undefined) $('#bco').innerHTML = cueText(c); } }
+}
+let breathLoop = 0;
+function startBreath() {
+  const {t, o} = br, now = Date.now(); db.breath.opt[t.id] = {...o}; save('breath');
+  breathAudio(); br = {t, o, st: 'run', at: now, seen: now, i: 0, step: stepOf(t, o, 0), stepAt: now, cyc: 0, sec: -1, co: -1}; drawBreath(); showStep(true);
+  if (db.breath.bg) br.bg = scenery($('#breath canvas'), t.cat); br.amb = soundscape(t.cat); keepAwake(); clearInterval(breathLoop); breathLoop = setInterval(breathTick, 40); breathTick();
+}
+function endBreath() {
+  if (br?.st !== 'run') return; clearInterval(breathLoop); br.bg?.stop(); br.amb?.stop(); br.endAt ??= Date.now(); const sec = Math.round((br.endAt - br.at) / 1000), {t} = br;
+  if (sec >= 60) { db.breath.sessions.push({id: uid(), at: br.at, tech: t.id, name: t.name, cat: t.cat, sec, cycles: br.cyc}); db.breath.sessions.sort((a, b) => a.at - b.at); save('breath'); br.got = autoTick('breath', hkey(br.at))[0]; br.saved = true; }
+  br.st = 'done'; bowl(TONE.low); setTimeout(() => br?.st !== 'run' && quietAgain(), 2500); keepAwake(); drawBreath(); render();
+}
+function breathWake() { if (br?.st !== 'run') return; audio?.resume?.(); breathTick(); if (br?.st === 'run') showStep(false); }
+const quietAgain = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {} };
+
+/* ---------- today's protocol ---------- */
+const GOALS = [['winddown', 'Wind down', 'Settle, sleep, recover'], ['hype', 'Get going', 'Focus, energy, before training'], ['immune', 'Anti-inflammatory', 'The Radboud protocol'], ['precold', 'Before a plunge', 'On land'], ['incold', 'In the water', 'Cold shock control'], ['postcold', 'After the plunge', 'Rewarm']];
+const PERIODS = {early: ['Early morning', 'Cortisol is near its natural daily peak. Stimulating work lands easily here, and you need less of it than you think.'], morning: ['Morning', 'The window the Radboud trials used: fasted, lying down, before the day loads up.'], midday: ['Midday', 'Short sessions between tasks beat one long one. Two minutes is a real dose.'],
+  afternoon: ['Afternoon', 'If you strength trained today, keep cold plunges 4–6 hours clear of the session. Cold blunts the adaptation.'], evening: ['Evening', 'Anything adrenaline-driven within about three hours of bed usually costs you sleep.'], night: ['Night', 'Slow, nasal, low effort. Nothing that raises arousal.']};
+const periodOf = h => h >= 5 && h < 8 ? 'early' : h >= 8 && h < 11 ? 'morning' : h >= 11 && h < 15 ? 'midday' : h >= 15 && h < 18 ? 'afternoon' : h >= 18 && h < 22 ? 'evening' : 'night';
+const startGoal = p => illNow() || db.active ? 'winddown' : p === 'early' ? 'hype' : p === 'morning' ? 'immune' : 'winddown';
+/* [technique, why, minutes, [[other, why], ...], warning] */
+function advise(goal, p) {
+  const late = p === 'evening' || p === 'night';
+  if (goal === 'winddown') return p === 'early' ? ['resonance', 'Sets a calm baseline before the day loads up, and it is the one technique here you can track properly with morning HRV.', 5, [['diaphragm', 'If the belly mechanic still needs work'], ['box', 'Calm without going limp']]]
+    : late ? ['478', 'Long hold, longer exhale. The standard pre-sleep pattern. Four to six cycles is plenty.', 5, [['21', 'Same idea, no hold'], ['whm_recovery', 'If the day ended tense']]]
+    : ['physiological', 'Fastest way to drop acute stress between tasks. Two or three rounds often does it, so you do not need the full time.', 3, [['resonance', 'If you have five quiet minutes'], ['21', 'Longer exhale, gentler']]];
+  if (goal === 'hype') return late ? ['box', 'Focus without the adrenaline.', 5, [['physiological', 'If the goal is actually to settle']], 'It is past 18:00. Kapalabhati, Bhastrika and Breath of Fire this late tend to push sleep onset back. Box Breathing gives you alertness without the arousal spike.']
+    : p === 'early' ? ['bhastrika', 'Both directions active. Raises arousal fast without caffeine. Start on Slow and stop early if the head swims.', 0, [['kapalabhati', 'Gentler, passive inhale'], ['wimhof', 'If you have 15 minutes']]]
+    : p === 'afternoon' ? ['kapalabhati', 'Good for the mid-afternoon dip: sharp, short, and it clears the head without a second coffee.', 0, [['breathfire', 'Steadier, more sustained'], ['physiological', 'If the dip is stress, not fatigue']]]
+    : ['breathfire', 'Even nasal rhythm, sustained rather than explosive. Builds heat and alertness before training.', 0, [['bhastrika', 'More intense'], ['kapalabhati', 'Passive inhale']]];
+  if (goal === 'immune') return late ? ['whm_recovery', 'The recovery breath without the hyperventilation. All of the downshift, none of the adrenaline.', 5, [['resonance', 'Slow and vagal']], 'The anti-inflammatory protocol is an adrenaline protocol. Running it this late will likely cost you sleep, so put it in tomorrow morning instead.']
+    : p === 'afternoon' ? ['wimhof', 'Three rounds is a reasonable afternoon dose. Save the full four-round protocol for a fasted morning.', 0, [['co2table', 'CO2 tolerance instead'], ['whm_recovery', 'Lower intensity']]]
+    : ['whm_immune', 'Four rounds, lying down, empty stomach. Remember it dampens inflammation rather than boosting immunity, so skip it if you are acutely ill.', 0, [['wimhof', 'Standard three rounds'], ['co2table', 'Breath-hold tolerance, no hyperventilation']]];
+  if (goal === 'precold') return ['preplunge', 'Calm nasal breathing on land, then normal breathing, then in. Decide your exit time before you go anywhere near the water.', 2, [['resonance', 'If you have longer']], 'No power breathing before entry. Not in the water, not on the bank, not in the changing room. Low CO2 removes the urge to breathe and people have drowned this way.'];
+  if (goal === 'incold') return ['coldshock', 'First 60–90 seconds. Long whispered exhales through pursed lips override the gasp reflex. The tones guide you, so the phone can stay on the bank. If it is muted, turn on Play in silent mode first.', 3, [['preplunge', 'Same rhythm, on land']], 'Never alone in open water. Get out on the plan you set, not on how good you feel.'];
+  return ['horsestance', 'Wide stance, knees bent, arms sweeping, nasal breathing. Heat from muscle rather than from a hot tap.', 5, [['resonance', 'Once you are warm and dressed'], ['whm_recovery', 'To close the session out']], 'Skip the hot shower and the sauna for now. Warming the skin fast can make you faint. Dry off, dress the torso first, keep moving gently for 10–15 minutes.'];
+}
+
+/* ---------- screens ---------- */
+const breathSec = k => db.breath.sessions.reduce((a, s) => a + (hkey(s.at) === k ? s.sec : 0), 0), breathMin = k => Math.floor(breathSec(k) / 60);
+const breathDays = () => [...new Set(db.breath.sessions.map(s => hkey(s.at)))];
+const techRow = t => `<button class="li" data-a="brOpen" data-v="${t.id}"><span class="dot" style="--wax:var(--${CATS[t.cat][1]})"></span><div><strong>${co(t.name)}</strong><small>${co(t.rhythm)}</small>${t.warn ? `<small class="flag">${t.power || t.holds ? 'Land only. ' : ''}Read the warning</small>` : ''}</div>${I.next}</button>`;
+Object.assign(TABS, {
+  bday() {
+    const now = new Date(), p = periodOf(now.getHours()), g = ui.goal || startGoal(p), [id, why, dur, alts, flag] = advise(g, p), t = techBy(id), k = todayKey(), m = breathMin(k), goal = goalOf('breath');
+    return `<div class="wrap"><h1>${PERIODS[p][0]}</h1><p class="mute" style="margin-top:4px">${PERIODS[p][1]}</p><div class="count" style="margin-top:14px"><b>${m}</b><span class="mute">of ${goal} min${m >= goal ? '. That is the day done.' : ' today'}</span></div>
+      ${illNow() ? '<div class="note warnbox"><p>You are ill, so keep it calm: slow breathing, no power breathing, no long holds, no cold.</p></div>' : ''}
+      <section class="sec" style="margin-top:24px"><h2>What are you after?</h2><div class="goals">${GOALS.map(([v, n, s]) => `<button data-a="brGoal" data-v="${v}" aria-pressed="${v === g}"><strong>${n}</strong><small>${s}</small></button>`).join('')}</div></section>
+      <section class="sec rec" style="--wax:var(--${CATS[t.cat][1]})">${flag ? `<div class="note warnbox" style="margin:0 0 16px"><p>${co(flag)}</p></div>` : ''}<h2>${co(t.name)}</h2><p class="rh">${co(t.rhythm)}</p><p style="margin:8px 0 14px">${co(why)}</p><button class="btn go" data-a="brOpen" data-v="${id}" data-d="${dur}">Start</button></section>
+      <div class="list" style="margin-top:20px">${alts.map(([i, w]) => { const a = techBy(i); return `<button class="li" data-a="brOpen" data-v="${i}"><span class="dot" style="--wax:var(--${CATS[a.cat][1]})"></span><div><strong>${co(a.name)}</strong><small>${co(w)}</small></div>${I.next}</button>`; }).join('')}</div>
+      <p class="mute small" style="margin-top:26px">${co(SAFETY)}</p></div>`;
+  },
+  blib() {
+    const own = db.breath.custom.map(ownTech);
+    return `<div class="wrap"><h1>Techniques</h1>${Object.entries(CATS).map(([c, [n]], i) => `<section class="sec"${i ? '' : ' style="margin-top:20px"'}><h2>${n}</h2><div class="list">${TECHS.filter(t => t.cat === c).map(techRow).join('')}</div></section>`).join('')}
+      <section class="sec"><h2>Your own</h2>${own.length ? `<div class="list" style="margin-bottom:14px">${own.map(t => `<div class="lx">${techRow(t)}<button class="icb" data-a="brDel" data-v="${t.id}" aria-label="Delete ${esc(t.name)}">${I.close}</button></div>`).join('')}</div>` : ''}<button class="btn" data-a="brBuild">${I.plus}Build a technique</button></section></div>`;
+  },
+  bhist() {
+    const S = db.breath.sessions, total = S.reduce((a, s) => a + s.sec, 0), st = streakOf(breathDays()), t = todayKey(), k7 = kshift(t, -6), week = S.filter(s => hkey(s.at) >= k7);
+    if (!S.length) return `<div class="wrap"><h1>History</h1><p class="mute" style="margin-top:20px">Nothing here yet. A session of at least one minute shows up when it is done.</p></div>`;
+    const days = Array.from({length: 7}, (_, i) => kshift(t, i - 6)), by = k => Object.keys(CATS).map(c => [c, S.reduce((a, s) => a + (hkey(s.at) === k && s.cat === c ? s.sec : 0), 0)]), max = Math.max(600, ...days.map(breathSec)), sum = Object.keys(CATS).map(c => [c, S.reduce((a, s) => a + (s.cat === c ? s.sec : 0), 0)]), top = Math.max(...sum.map(x => x[1])), shown = [...S].reverse().slice(0, ui.bshow || 30);
+    return `<div class="wrap"><h1>History</h1><div class="stats" style="margin-top:20px">${[[st.now, 'Days in a row'], [st.best, 'Best streak'], [S.length, plural(S.length, 'Session').replace(/^\d+ /, '')]].map(([b, l]) => `<div><b>${b}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="stats" style="margin-top:14px">${[[mins(total * 1000), 'In all'], [week.length, 'Last 7 days'], [Math.max(1, Math.round(total / S.length / 60)) + ' min', 'Average']].map(([b, l]) => `<div><b>${b}</b><span>${l}</span></div>`).join('')}</div>
+      <section class="sec"><h2>Last 7 days</h2><div class="bars">${days.map(k => `<div role="img" aria-label="${fmtDate(kdate(k), {weekday: 'long'})}: ${Math.round(breathSec(k) / 60)} minutes"><small>${breathSec(k) ? Math.round(breathSec(k) / 60) : ''}</small><p>${by(k).map(([c, s]) => s ? `<i style="--wax:var(--${CATS[c][1]});height:${s / max * 100}%"></i>` : '').join('')}</p><span class="${k === t ? 'now' : ''}">${fmtDate(kdate(k), {weekday: 'short'})}</span></div>`).join('')}</div></section>
+      <section class="sec"><h2>By kind</h2>${sum.map(([c, s]) => `<div class="hbar" style="--ink2:var(--${CATS[c][1]})"><p><strong>${CATS[c][0]}</strong><span>${Math.round(s / 60)} min</span></p><div><i style="width:${s / top * 100}%"></i></div></div>`).join('')}</section>
+      <section class="sec"><h2>Sessions</h2><div class="list">${shown.map(s => `<div class="li"><span class="day"><b>${new Date(s.at).getDate()}</b><small>${fmtDate(s.at, {month: 'short'})}</small></span><span class="dot" style="--wax:var(--${CATS[s.cat][1]})"></span><div><strong>${co(s.name)}</strong><small>${fmtDate(s.at, {weekday: 'long'})} ${hhmm(s.at)}</small></div><span class="num val">${Math.max(1, Math.round(s.sec / 60))}<i>min</i></span></div>`).join('')}</div>
+      ${S.length > shown.length ? '<button class="btn" style="margin-top:14px" data-a="brMore">Show older</button>' : ''}</section></div>`;
+  }
+});
+PAGES.bbuild = () => {
+  const d = ui.bd; if (!d) { ui.page = null; return TABS.blib(); } const sum = d.ph.reduce((a, p) => a + p.d, 0);
+  return `<div class="wrap">${top('Build a technique')}<div class="stack"><label class="field"><span>Name</span><input class="in" data-bf="name" maxlength="40" autocomplete="off" value="${esc(d.name)}" placeholder="My morning breath"></label>
+    <div class="field"><span>Kind</span><div class="g2">${Object.entries(CATS).map(([v, [n]]) => chip('bbCat', v, n, d.cat === v)).join('')}</div></div>
+    <label class="field"><span>What is it for? (optional)</span><input class="in" data-bf="desc" maxlength="120" autocomplete="off" value="${esc(d.desc)}"></label></div>
+    <section class="sec"><h2>Phases</h2><p class="mute">Two to six. One cycle takes ${sum} seconds.</p>${d.ph.map((p, i) => `<div class="phr"><select class="in" data-bp="${i}" aria-label="Phase ${i + 1}">${PHASE_LABELS.map(l => `<option ${l === p.l ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="icb" data-a="bbDel" data-v="${i}" ${d.ph.length < 3 ? 'disabled' : ''} aria-label="Remove phase ${i + 1}">${I.close}</button>${stepper('Seconds', p.d, 'bbSec', i)}</div>`).join('')}
+    <button class="btn" style="margin-top:16px" data-a="bbAdd" ${d.ph.length >= MAX_PHASES ? 'disabled' : ''}>${I.plus}Add a phase</button></section>
+    <button class="btn go sec" data-a="bbSave">Save technique</button></div>`;
+};
+LINKS.breath = ['Breathwork', breathMin];
+
+Object.assign(A, {
+  brOpen(d) { openTech(d.v, +d.d || 0); }, brGoal(d) { ui.goal = d.v; render(); }, brMore() { ui.bshow = (ui.bshow || 30) + 60; render(); },
+  brDur(d) { br.o.dur = +d.v; drawBreath(); }, brHold(d) { br.o.hold = +d.v; drawBreath(); }, brRounds(d) { br.o.rounds = +d.v; drawBreath(); }, brPace(d) { br.o.pace = +d.v; drawBreath(); }, brIn(d) { br.o.inhale = Math.max(3, Math.min(8, br.o.inhale + +d.d)); drawBreath(); },
+  brSet(d) { db.breath[d.v] = !db.breath[d.v]; save('breath'); drawBreath(); },
+  brBegin() { const w = against(br.t, Date.now()).filter(a => a.ask); if (w.length) return confirmSheet('Now is not the time', w.map(a => a.text).join(' '), 'Begin anyway', startBreath, 'Not now'); startBreath(); },
+  brNext() { if (br?.st !== 'run' || !br.step.wait) return; const now = Date.now(); br.i++; br.step = stepOf(br.t, br.o, br.i); br.stepAt = br.seen = now; showStep(true); breathTick(); },
+  brSound() { const B = db.breath; B.sound = !B.sound; save('breath'); br.amb?.stop(); br.amb = null; breathAudio(); if (B.sound) br.amb = soundscape(br.t.cat); const b = $('#breath [data-a=brSound]'); b.innerHTML = B.sound ? I.sound : I.mute; b.setAttribute('aria-pressed', B.sound); },
+  brEnd() { endBreath(); }, brClose() { if (br?.st === 'run') return endBreath(); br = null; drawBreath(); quietAgain(); render(); },
+  brDel(d) { const c = db.breath.custom.find(o => o.id === d.v); db.breath.custom = db.breath.custom.filter(o => o !== c); save('breath'); render(); toast(`${c.name} deleted`, 'Undo', () => { db.breath.custom.push(c); save('breath'); render(); }); },
+  brBuild() { ui.bd = {name: '', cat: 'work', desc: '', ph: [{l: 'Inhale', d: 4}, {l: 'Hold', d: 4}, {l: 'Exhale', d: 4}]}; goPage({t: 'bbuild'}); },
+  bbCat(d) { ui.bd.cat = d.v; render(); }, bbSec(d) { const p = ui.bd.ph[d.v]; p.d = Math.max(1, Math.min(60, p.d + +d.d)); render(); }, bbDel(d) { ui.bd.ph.splice(+d.v, 1); render(); }, bbAdd() { ui.bd.ph.push({l: 'Inhale', d: 4}); render(); },
+  bbSave() { const d = ui.bd, name = d.name.trim(); if (!name) return toast('Give the technique a name'); db.breath.custom.push({id: 'own-' + uid(), name, cat: d.cat, desc: d.desc.trim(), phases: d.ph}); save('breath'); ui.bd = null; ui.page = null; ui.stack = []; ui.tab = 'blib'; render(); toast(`${name} saved`); }
 });
 
 /* =====================================================================
@@ -2643,7 +3012,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'back') return closeSheet();
   if (e.target.closest('a[aria-disabled]')) { e.preventDefault(); return toast('Paste the Client ID in step 2 first'); }
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
-  if (db.active) unlockAudio();
+  if (db.active && br?.st !== 'run') unlockAudio();
   A[b.dataset.a]?.(b.dataset, b);
 });
 document.addEventListener('input', e => {
@@ -2655,6 +3024,8 @@ document.addEventListener('input', e => {
   else if (d.ill) { const s = sheet.st; if (d.ill === 'note') s.note = t.value; else { const v = +new Date(t.value + 'T00:00'); if (v) s[d.ill] = v; } }
   else if (d.sv) { sv[d.sv] = t.value.trim(); svSave(); const b = $('#svAuth'), ok = /^\d+$/.test(sv.clientId); if (b) { b.href = b.href.replace(/client_id=[^&]*/, 'client_id=' + encodeURIComponent(sv.clientId)); ok ? b.removeAttribute('aria-disabled') : b.setAttribute('aria-disabled', 'true'); } }
   else if (d.hn) { const h = db.habits.list.find(o => o.id === d.hn), v = t.value.trim(); if (h && v) { h.name = v; save('habits'); } }
+  else if (d.bf) ui.bd[d.bf] = t.value;
+  else if (d.bp) ui.bd.ph[d.bp].l = t.value;
   else if ('why' in d) { sheet.st.reason = t.value; $('#sheet .sf .go').disabled = t.value.trim().length < 3; }
   else if (d.dF) ui.draft[d.dF] = t.value;
   else if (d.place) { placeOf(d.place).name = t.value || 'Place'; save('places'); }
@@ -2666,7 +3037,7 @@ document.addEventListener('input', e => {
 document.addEventListener('touchstart', () => {}, {passive: true});   /* lets iOS show pressed buttons */
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) closeSheet(); });
 let scrollT; $('#main').addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(rememberView, 250); }, {passive: true});
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); keepAwake(); comeBack(); svFetch(); navigator.serviceWorker?.getRegistration?.().then(r => r?.update()).catch(() => {}); } else { awayAt = Date.now(); rememberView(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); keepAwake(); breathWake(); comeBack(); svFetch(); navigator.serviceWorker?.getRegistration?.().then(r => r?.update()).catch(() => {}); } else { awayAt = Date.now(); rememberView(); } });
 window.addEventListener('pagehide', rememberView);
 window.addEventListener('storage', e => { if (e.key?.startsWith(PREFIX) && KEYS.includes(e.key.slice(PREFIX.length))) { loadAll(); dirty(); libCache = null; render(); } });
 visualViewport?.addEventListener('resize', () => document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px'));
@@ -2674,7 +3045,8 @@ visualViewport?.addEventListener('resize', () => document.documentElement.style.
 if (loadAll() === 'newer') {
   $('#main').innerHTML = `<div class="wrap"><h1>This app is older than your log</h1><p style="margin:12px 0 20px">Your data was saved by a newer version. Nothing has been changed. Close the app, connect to the internet and open it again.</p><button class="btn go" onclick="location.reload()">Try again</button></div>`;
 } else {
-  save('meta', 'profile', 'plan', 'ill', 'habits', 'mobility');
+  save('meta', 'profile', 'plan', 'ill', 'habits', 'mobility', 'breath');
+  addEventListener('resize', () => br?.bg?.size());
   ui.gate = isIOS && !standalone() && !db.profile.done && location.protocol.startsWith('http');
   let v = {}; try { v = JSON.parse(localStorage.getItem(PREFIX + 'view')) || {}; } catch (e) {}
   if (!stale(v.at)) { if (TABS[v.tab]) ui.tab = v.tab; } else if (!(db.active && (v.log ?? true))) v.y = 0;
@@ -2696,7 +3068,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   }).catch(() => {});
 }
 
-window.hybridLog = {db, LIBRARY, e1rm, kgFor, warmupSets, recordFlags, sessionTotals, readBackup, backupText, exOf, suggest, exById, generate, funcState, coachState, comeback, readActivity, readDaily, mergeDaily, mergeHabits, hstats, liftTrend, mobStreak, mobMin};   /* for tests */
+window.hybridLog = {db, LIBRARY, e1rm, kgFor, warmupSets, recordFlags, sessionTotals, readBackup, backupText, exOf, suggest, exById, generate, funcState, coachState, comeback, readActivity, readDaily, mergeDaily, mergeHabits, hstats, liftTrend, mobStreak, mobMin, TECHS, stepOf, advance, techOpts, advise, breathMin, against};   /* for tests */
 })();
 </script>
 </body>

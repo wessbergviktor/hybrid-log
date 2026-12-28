@@ -1,5 +1,5 @@
 /* Hybrid Log service worker. Change VERSION with every release: that is what makes phones pick up new files. */
-const VERSION = '3.1.0';
+const VERSION = '3.2.0';
 const CACHE = 'hybrid-log-' + VERSION;            /* other apps share this domain, so only caches with this prefix are touched */
 const FILES = ['./', 'manifest.webmanifest', 'icon.png'];
 const ROOT = new URL('./', self.location).pathname;
