@@ -162,6 +162,9 @@ textarea.in{min-height:84px;resize:none;line-height:1.35}
   background:conic-gradient(var(--wax) calc(var(--p)*1turn),var(--line) 0)}.tile em::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--up);z-index:-1}
 .tile .tin:has(em){box-shadow:none}
 .tile strong{display:block;font-size:20px;line-height:1.15;letter-spacing:-.01em}.tile b{display:block;font-weight:600;font-size:16px;line-height:1.25;margin-top:4px}.tile small{display:block;font-size:15px;color:var(--mute)}
+.tile:last-child:nth-child(odd){grid-column:1/-1;min-height:0;flex-direction:row;align-items:center}
+.mg{margin-top:30px}.mg>.wrap{display:flex;align-items:baseline;gap:10px}.hb .row.txt .v .top1{color:var(--violet);font-weight:600}
+a.li{color:inherit;text-decoration:none}
 .mx{margin-top:8px}.mh,.mr{display:grid;grid-template-columns:104px repeat(7,1fr);align-items:center}
 .mh i{font-style:normal;font-size:14px;text-align:center;color:var(--mute)}.mh .now{color:var(--ink);font-weight:700}
 .mr{position:relative;height:38px}.mr::before{content:"";position:absolute;left:104px;right:0;top:13px;height:12px;border:solid var(--line);border-width:2px 0}
@@ -174,7 +177,7 @@ textarea.in{min-height:84px;resize:none;line-height:1.35}
 .hbar{margin-top:18px}.hbar p{display:flex;justify-content:space-between;gap:12px}.hbar p span{color:var(--mute);white-space:nowrap}
 .hbar div{position:relative;height:14px;border:solid var(--line);border-width:3px 0;margin-top:7px}.hbar i{position:absolute;left:0;top:-3px;bottom:-3px;border:solid var(--ink);border-width:3px 0}
 #yr{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 var(--pad)}#yr::-webkit-scrollbar{display:none}#yr svg{display:block;width:auto;height:auto;stroke:none}#yr text{fill:var(--mute);font-size:12px}
-.hed{display:flex;gap:6px;align-items:center}.hed .in{flex:1;min-width:0}
+.hed{display:flex;flex-wrap:wrap;gap:0 6px;align-items:center}.lk{width:100%;min-height:40px;padding-left:2px;font-size:15px;color:var(--mute)}.lk u{color:var(--ink);font-weight:600;text-underline-offset:3px}.hed .in{flex:1;min-width:0}
 
 /* session */
 #head{display:none;align-items:center;gap:6px;padding:calc(var(--top) + var(--air) + 6px) 8px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -379,8 +382,8 @@ ol.how li::before{content:counter(n);font:28px/1 var(--num);color:var(--yellow);
    }
    Fields for later stages exist from the start and are null until used.
    ===================================================================== */
-const VERSION = '3.0.0', SCHEMA = 1, PREFIX = 'hybrid.';
-const KEYS = ['meta','profile','settings','places','exercises','sessions','cardio','ill','plan','active','habits'];
+const VERSION = '3.1.0', SCHEMA = 1, PREFIX = 'hybrid.';
+const KEYS = ['meta','profile','settings','places','exercises','sessions','cardio','ill','plan','active','habits','mobility'];
 /* daily habits start with these four; days are written as 2026-12-28, in local time */
 const HABITS = ['Walk 10,000 steps', 'Breathwork 5 min', 'Mobility 10 min', 'Meditate 5 min'];
 const dkey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -398,7 +401,8 @@ const DEFAULTS = {
   sessions: () => [], cardio: () => [], ill: () => [],
   plan: () => ({phase: 'competition', phases: null, cycleStart: null, sickAt: null, minutes: 60, tests: [], goals: []}),
   active: () => null,
-  habits: () => ({list: HABITS.map((name, i) => ({id: 'h' + (i + 1), name, created: dkey(Date.now() - 4 * 36e5), archived: null})), log: {}, dayStart: 4})
+  habits: () => ({list: HABITS.map((name, i) => ({id: 'h' + (i + 1), name, created: dkey(Date.now() - 4 * 36e5), archived: null, ...(i === 2 && {link: 'mob', min: 10})})), log: {}, auto: {}, dayStart: 4}),
+  mobility: () => ({log: {}, min: {}})
 };
 const MIGRATIONS = {/* 1: data => ({...data, meta: {...data.meta, schema: 2}}) */};
 
@@ -541,10 +545,12 @@ const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateStrin
 const restLeft = (rest, now) => rest.start + rest.dur * 1000 - now;
 
 const DAYKEY = /^\d{4}-\d{2}-\d{2}$/;
-const okHabits = h => Array.isArray(h.list) && h.list.every(o => o && /^[\w-]+$/.test(o.id) && typeof o.name === 'string' && DAYKEY.test(o.created) && (o.archived == null || DAYKEY.test(o.archived)))
-  && !!h.log && typeof h.log === 'object' && Object.entries(h.log).every(([k, l]) => DAYKEY.test(k) && Array.isArray(l) && l.every(i => typeof i === 'string'));
+const okLog = l => !!l && typeof l === 'object' && Object.entries(l).every(([k, v]) => DAYKEY.test(k) && Array.isArray(v) && v.every(i => typeof i === 'string'));
+const okMobility = m => okLog(m.log) && Object.values(m.min || {}).every(n => typeof n === 'number');
+const okHabits = h => Array.isArray(h.list) && h.list.every(o => o && /^[\w-]+$/.test(o.id) && typeof o.name === 'string' && DAYKEY.test(o.created) && (o.archived == null || DAYKEY.test(o.archived)) && (o.min == null || typeof o.min === 'number')) && okLog(h.log);
 const union = (a = [], b = []) => [...new Set([...a, ...b])];
-const mergeHabits = (a, b) => ({...a, list: [...a.list, ...b.list.filter(o => !a.list.some(x => x.id === o.id))], log: Object.fromEntries(union(Object.keys(a.log), Object.keys(b.log)).sort().map(k => [k, union(a.log[k], b.log[k])]))});
+const mergeLogs = (a, b) => Object.fromEntries(union(Object.keys(a), Object.keys(b)).sort().map(k => [k, union(a[k], b[k])]));
+const mergeHabits = (a, b) => ({...a, list: [...a.list, ...b.list.filter(o => !a.list.some(x => x.id === o.id))], log: mergeLogs(a.log, b.log), auto: {...b.auto, ...a.auto}});
 /* Import: check the shape, bring old versions up to date, reject anything else with a reason */
 function readBackup(text) {
   let f; try { f = JSON.parse(text); } catch (e) { throw new Error('This file is not a Hybrid Log backup.'); }
@@ -560,7 +566,7 @@ function readBackup(text) {
   const okCar = c => id(c) && typeof c.at === 'number' && CARDIO[c.type] && LEVELS[c.level] && typeof c.min === 'number';
   const okEx = e => id(e) && typeof e.name === 'string' && PARTS[e.part] && UNITS[e.unit] && LOADS[e.load] && num(e.reps) && [e.pat, e.zones, e.kit].every(Array.isArray);
   const list = (l, ok) => Array.isArray(l) && l.every(ok);
-  if (!list(d.sessions, okSes) || !list(d.cardio, okCar) || (d.active && !okSes(d.active)) || (d.ill && !list(d.ill, i => id(i) && typeof i.from === 'number' && num(i.to))) || (d.exercises && !list(d.exercises.custom || [], okEx)) || (d.places && !list(d.places, id)) || (d.habits && !okHabits(d.habits)))
+  if (!list(d.sessions, okSes) || !list(d.cardio, okCar) || (d.active && !okSes(d.active)) || (d.ill && !list(d.ill, i => id(i) && typeof i.from === 'number' && num(i.to))) || (d.exercises && !list(d.exercises.custom || [], okEx)) || (d.places && !list(d.places, id)) || (d.habits && !okHabits(d.habits)) || (d.mobility && !okMobility(d.mobility)))
     throw new Error('The backup is damaged, so nothing was imported.');
   return {...f, data: d};
 }
@@ -1090,6 +1096,8 @@ function normalise() {
     if (!db.ill.length) { db.ill.push({id: uid(), from: day, to: db.sessions.some(s => s.startedAt > pl.sickAt) ? addDays(day, 1) : null, fever: false, note: ''}); }
     pl.sickAt = null;
   }
+  db.habits.auto ||= {}; db.mobility.min ||= {};
+  const m = db.habits.list.find(h => h.id === 'h3' && h.link === undefined && /mobil|stretch/i.test(h.name)); if (m) Object.assign(m, {link: 'mob', min: +(m.name.match(/(\d+)\s*min/) || [])[1] || 10});      /* 3.0.0 had no Mobility to tick it from */
   if (!pl.cycleStart) pl.cycleStart = new Date(now).getDay() === 1 ? weekStart(now) : addDays(weekStart(now), 7);
 }
 function save(...keys) {
@@ -1175,6 +1183,7 @@ const I = Object.fromEntries(Object.entries({
   down: '<path d="m6 9 6 6 6-6"/>', back: '<path d="m15 5-7 7 7 7"/>', next: '<path d="m9 5 7 7-7 7"/>', swap: '<path d="M4 8h14l-3.500-3.500M20 16H6l3.500 3.500"/>',
   more: '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g>',
   home: '<path d="m4 11 8-7 8 7v9H4z"/>', gym: '<path d="M7 7v10M17 7v10M3.500 9.500v5M20.500 9.500v5M7 12h10"/>', pin: '<path d="M12 21s7-6.200 7-11a7 7 0 0 0-14 0c0 4.800 7 11 7 11z"/>',
+  book: '<path d="M12 6.500C9.500 4.800 6.500 4.500 4 5v13c2.500-.5 5.500-.2 8 1.500 2.500-1.700 5.500-2 8-1.500V5c-2.500-.5-5.500-.2-8 1.500zM12 6.500v13"/>',
   chart: '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>',
   erase: '<path d="M9 6h11v12H9l-5-6zM12.500 9.500l4 5M16.500 9.500l-4 5"/>'
 }).map(([k, v]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${v}</svg>`]));
@@ -1225,6 +1234,7 @@ function closeSheet() { const s = sheet; sheet = null; document.documentElement.
    ===================================================================== */
 let lastRoute = '';
 const WORKOUT = [['today', 'Today', I.today], ['history', 'History', I.list], ['exercises', 'Exercises', I.bell], ['settings', 'Settings', I.gear]];
+const MOBTABS = [['mday', 'Today', I.check], ['mhist', 'History', I.list], ['mguide', 'Guide', I.book]];
 const HEALTH = [['hday', 'Today', I.check], ['hprog', 'Progress', I.chart], ['hlist', 'Habits', I.list]];
 function render() {
   const root = document.documentElement, main = $('#main');
@@ -1237,7 +1247,7 @@ function render() {
   main.innerHTML = setup ? viewSetup() : ui.log && session() ? viewSession() : ui.page ? PAGES[ui.page.t](ui.page) : TABS[ui.tab]();
   main.scrollTop = route === lastRoute ? y : 0; lastRoute = route; const yr = $('#yr'); if (yr) yr.scrollLeft = yr.scrollWidth;
   $('#head').innerHTML = ui.log && session() ? viewHead() : '';
-  $('#nav').innerHTML = [['home', 'Home', I.home], ...(HEALTH.some(h => h[0] === ui.tab) ? HEALTH : WORKOUT)]
+  $('#nav').innerHTML = [['home', 'Home', I.home], ...([HEALTH, MOBTABS].find(a => a.some(h => h[0] === ui.tab)) || WORKOUT)]
     .map(([k, l, i]) => `<button data-a="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${i}${l}</button>`).join('');
   $('#mini').hidden = !db.active; $('#mini').style.display = db.active && !root.matches('.logging,.setup') ? '' : 'none';
   drawRest(); drawTimer(); tick(); ui.just = null;
@@ -1352,7 +1362,7 @@ const TABS = {
   }
 };
 function noticeList() {
-  const out = [], days = db.sessions.length || db.cardio.length || Object.keys(db.habits.log).length ? Math.floor((Date.now() - (db.meta.lastExport || db.meta.created)) / 864e5) : 0;
+  const out = [], days = db.sessions.length || db.cardio.length || Object.keys(db.habits.log).length || Object.keys(db.mobility.log).length ? Math.floor((Date.now() - (db.meta.lastExport || db.meta.created)) / 864e5) : 0;
   if (!storageOK) out.push('<p><strong>This browser blocks storage.</strong> Nothing you log will be saved. Leave private mode, or open the app from your home screen.</p>');
   if (ui.update) out.push(`<p>A new version is ready. Your log stays as it is.</p><button class="btn go" data-a="update">Restart the app</button>`);
   if (days >= 14) out.push(`<p>${db.meta.lastExport ? `Your last backup is ${days} days old.` : 'You have not made a backup yet.'} If the phone is lost, so is the log.</p><button class="btn" data-a="export">Export a backup</button>`);
@@ -1628,7 +1638,7 @@ async function exportData() {
 function importData() {
   const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
   i.onchange = async () => { if (!i.files[0]) return; let b; try { b = readBackup(await i.files[0].text()); } catch (e) { return toast(e.message); }
-    const d = {...b.data, exportedAt: +new Date(b.exportedAt) || null}, n = d.sessions.length, c = d.cardio.length, days = h => { const k = h ? Object.keys(h.log).length : 0; return k ? `, and habits on ${plural(k, 'day')}` : ''; }, have = db.sessions.length + db.cardio.length + Object.keys(db.habits.log).length;
+    const d = {...b.data, exportedAt: +new Date(b.exportedAt) || null}, n = d.sessions.length, c = d.cardio.length, days = h => { const k = h ? Object.keys(h.log).length : 0; return k ? `, and habits on ${plural(k, 'day')}` : ''; }, have = db.sessions.length + db.cardio.length + Object.keys(db.habits.log).length + Object.keys(db.mobility.log).length;
     openSheet(() => ({title: 'Import backup', body: `<p>From ${fmtDate(b.exportedAt, {day: 'numeric', month: 'long', year: 'numeric'})}: ${plural(n, 'strength session')} and ${plural(c, 'conditioning session')}${days(d.habits)}.</p>${have ? `<p style="margin-top:10px">This phone has ${plural(db.sessions.length, 'strength session')} and ${plural(db.cardio.length, 'conditioning session')}${days(db.habits)}. Replace swaps everything, settings too. Combine keeps your settings and adds the sessions that are missing.</p>` : ''}`,
       foot: `<div class="stack"><button class="btn go" data-a="impReplace">${have ? 'Replace everything' : 'Import'}</button>${have ? `<button class="btn" data-a="impMerge">Combine</button>` : ''}</div>`}), {data: d}); };
   i.click();
@@ -1637,7 +1647,7 @@ const hasUndo = () => localStorage.getItem(PREFIX + 'beforeImport') != null;
 function applyImport(d, merge) {
   try { localStorage.setItem(PREFIX + 'beforeImport', JSON.stringify(Object.fromEntries(KEYS.map(k => [k, db[k]])))); } catch (e) { return toast('Not enough storage to import safely. Nothing was changed.'); }
   if (merge) {
-    db.sessions = mergeById(db.sessions, d.sessions, 'startedAt'); db.cardio = mergeById(db.cardio, d.cardio, 'at'); db.ill = mergeById(db.ill, d.ill || [], 'from'); if (d.habits) db.habits = mergeHabits(db.habits, d.habits);
+    db.sessions = mergeById(db.sessions, d.sessions, 'startedAt'); db.cardio = mergeById(db.cardio, d.cardio, 'at'); db.ill = mergeById(db.ill, d.ill || [], 'from'); if (d.habits) db.habits = mergeHabits(db.habits, d.habits); if (d.mobility) db.mobility = {log: mergeLogs(db.mobility.log, d.mobility.log), min: {...d.mobility.min, ...db.mobility.min}};
     db.exercises.custom = [...db.exercises.custom, ...(d.exercises?.custom || []).filter(e => !db.exercises.custom.some(o => o.id === e.id))];
     db.exercises.edits = {...(d.exercises?.edits || {}), ...db.exercises.edits};
   } else KEYS.forEach(k => { if (d[k] !== undefined) { const def = DEFAULTS[k](); db[k] = def && !Array.isArray(def) && d[k] ? {...def, ...d[k]} : d[k]; } });
@@ -2401,6 +2411,7 @@ function weekTable(now) {
   return `<section class="sec"><h2>This week</h2><div class="count"><b>${n}</b><span class="mute">of ${db.profile.maxSessions} sessions${minutes ? ', ' + mins(minutes * 6e4) : ''}</span></div>
     <div class="mx"><div class="mh" aria-hidden="true"><span></span>${days.map(k => `<i class="${k === k0 ? 'now' : ''}">${name(k)}</i>`).join('')}</div>
     ${row('Strength', 'red', k => S.has(k) ? 1 : 0)}${row('Conditioning', 'green', k => C.has(k) ? 1 : 0)}${row('Habits', 'ink', k => { const a = habitsOn(k).length; return a ? ticksOn(k).length / a : 0; })}
+    ${row('Mobility', 'violet', k => Math.min(1, mobMin(k) / goalOf('mob')))}
     ${sick.length ? `<div class="mr ill" role="img" aria-label="Ill: ${sick.map(name).join(', ')}"><span>Ill</span>${days.map(k => `<i>${sick.includes(k) ? '<u></u>' : ''}</i>`).join('')}</div>` : ''}</div></section>`;
 }
 function latest() {
@@ -2410,29 +2421,34 @@ function latest() {
   let topSet = null; for (const it of s.items) for (const o of workSets(it)) if (o.kg && (!topSet || o.kg > topSet.o.kg)) topSet = {it, o};
   return `<div class="list"><button class="li" data-a="page" data-t="session" data-v="${s.id}">${day(s.startedAt)}<span class="dot" style="--wax:var(--red)"></span><div><strong>${esc(s.title || 'Strength')}</strong><small>${ago(s.startedAt)[0].toUpperCase() + ago(s.startedAt).slice(1)}, ${mins(s.endedAt - s.startedAt)}${topSet ? `. Heaviest: ${esc(exOf(topSet.it).name).toLowerCase()} ${esc(setText(exOf(topSet.it), topSet.it, topSet.o))}` : ''}</small></div>${I.next}</button></div>`;
 }
+function dayHead(k, first) {
+  const t = todayKey(), near = k === t ? 'Today' : k === kshift(t, -1) ? 'Yesterday' : '';
+  return `<div class="dayb"><button class="icb" data-a="hstep" data-d="-1" ${k <= first ? 'disabled' : ''} aria-label="Day before">${I.back}</button>
+    <div><h1>${near || fmtDate(kdate(k), {weekday: 'long'})}</h1><p class="mute">${fmtDate(kdate(k), near ? {weekday: 'long', day: 'numeric', month: 'long'} : {day: 'numeric', month: 'long', year: 'numeric'})}${k === t ? lateNote() : ''}</p></div>
+    <button class="icb" data-a="hstep" data-d="1" ${k >= t ? 'disabled' : ''} aria-label="Day after">${I.next}</button></div>`;
+}
 const illLine = i => { const n = illDays(i); return `Ill since ${sameDay(i.from, Date.now()) ? 'today' : fmtDate(i.from, {weekday: 'long', day: 'numeric', month: 'long'})}${n > 1 ? `, day ${n}` : ''}${i.fever ? ', with fever' : ''}`; };
 
 Object.assign(TABS, {
   home() {
-    const now = Date.now(), k = todayKey(), ill = illNow(), act = habitsOn(k).length, done = ticksOn(k).length, note = homeNote(now);
+    const now = Date.now(), k = todayKey(), ill = illNow(), act = habitsOn(k).length, done = ticksOn(k).length, note = homeNote(now), mm = mobMin(k), goal = goalOf('mob'), row = mobStreak().now;
     return `<div class="wrap"><div class="hm"><div><h1>${fmtDate(kdate(k), {weekday: 'long'})}</h1><p>${fmtDate(kdate(k), {day: 'numeric', month: 'long'})}${lateNote()}</p><p class="mute">${planText(now)}</p></div><button class="icb" data-a="tab" data-v="settings" aria-label="Settings">${I.gear}</button></div>
       <div class="seg state" role="group" aria-label="How you are"><button data-a="wellNow" aria-pressed="${!ill}">Well</button><button class="sick" data-a="illNow" aria-pressed="${!!ill}">Ill</button></div>
       ${ill ? `<div class="note warnbox"><p><strong>${illLine(ill)}.</strong> Training waits until you have been free of symptoms for at least a day, and your habits don’t count meanwhile.</p><div class="pair"><button class="btn" data-a="illSheet" data-v="${ill.id}">Change</button><button class="btn go" data-a="wellSheet">I’m well again</button></div></div>` : ''}
       ${note ? `<div class="note" style="margin-top:12px">${note}</div>` : ''}
       <div class="tiles">${tile('today', 'red', 'Workout', I.gym, workTile(now))}
-        ${tile('hday', 'ink', 'Health Tracking', `<em style="--p:${act ? done / act : 0}">${done}</em>`, {done: act > 0 && done === act, text: act ? `${done} of ${act} done` : 'No habits yet', sub: ill ? 'Paused while you are ill' : ''})}</div>
+        ${tile('hday', 'ink', 'Health Tracking', `<em style="--p:${act ? done / act : 0}">${done}</em>`, {done: act > 0 && done === act, text: act ? `${done} of ${act} done` : 'No habits yet', sub: ill ? 'Paused while ill' : ''})}
+        ${tile('mday', 'violet', 'Mobility', `<em style="--p:${Math.min(1, mm / goal)}">${mm}</em>`, {done: mm >= goal, text: mm ? `${mm} of ${goal} min` : 'Not yet', sub: row > 1 ? `${row} days in a row` : ''})}</div>
       <section class="sec"><h2>Latest training</h2>${latest()}</section>${weekTable(now)}${progressList(now)}</div>`;
   },
 
   /* ---------- health tracking ---------- */
   hday() {
-    const t = todayKey(), k = ui.hday && ui.hday < t ? ui.hday : t, near = k === t ? 'Today' : k === kshift(t, -1) ? 'Yesterday' : '', act = habitsOn(k), on = ticksOn(k), w = hstats(7).per, ill = illOn(kdate(k));
-    return `<div class="wrap"><div class="dayb"><button class="icb" data-a="hstep" data-d="-1" ${k <= firstKey() ? 'disabled' : ''} aria-label="Day before">${I.back}</button>
-        <div><h1>${near || fmtDate(kdate(k), {weekday: 'long'})}</h1><p class="mute">${fmtDate(kdate(k), near ? {weekday: 'long', day: 'numeric', month: 'long'} : {day: 'numeric', month: 'long', year: 'numeric'})}${k === t ? lateNote() : ''}</p></div>
-        <button class="icb" data-a="hstep" data-d="1" ${k >= t ? 'disabled' : ''} aria-label="Day after">${I.next}</button></div>
+    const t = todayKey(), k = ui.hday && ui.hday < t ? ui.hday : t, act = habitsOn(k), on = ticksOn(k), w = hstats(7).per, ill = illOn(kdate(k));
+    return `<div class="wrap">${dayHead(k, firstKey())}
       <div class="count" style="margin-top:14px"><b>${on.length}</b><span class="mute">of ${act.length} done${act.length && on.length === act.length ? '. That is all of them.' : ''}</span></div>
       ${ill ? `<div class="note warnbox"><p>${k === t ? 'You are ill, so today doesn’t count' : 'You were ill this day, so it doesn’t count'} in your percentages. Tick what you did if you like.</p></div>` : ''}</div>
-      <div class="ex hb" style="--wax:var(--ink)">${act.map(h => { const y = on.includes(h), p = w[h.id] || {done: 0, all: 0}; return `<button class="row txt ${y ? 'done' : ''} ${ui.just === h.id ? 'just' : ''}" data-a="habit" data-v="${h.id}" aria-pressed="${y}"><span class="v"><strong>${esc(h.name)}</strong><em>${p.all ? `${p.done} of the last ${plural(p.all, 'day')}` : 'Not counted yet'}</em></span><span class="lane"><span class="tin">${y ? I.check : ''}</span></span></button>`; }).join('')}</div>
+      <div class="ex hb" style="--wax:var(--ink)">${act.map(h => { const y = on.includes(h), p = w[h.id] || {done: 0, all: 0}; return `<button class="row txt ${y ? 'done' : ''} ${ui.just === h.id ? 'just' : ''}" data-a="habit" data-v="${h.id}" aria-pressed="${y}"><span class="v"><strong>${esc(h.name)}</strong><em>${p.all ? `${p.done} of the last ${plural(p.all, 'day')}` : 'Not counted yet'}${h.link ? `. ${LINKS[h.link][1](k)} of ${h.min} min ${k === t ? 'so far' : 'that day'}` : ''}</em></span><span class="lane"><span class="tin">${y ? I.check : ''}</span></span></button>`; }).join('')}</div>
       <div class="wrap">${!act.length ? `<p style="margin-top:20px">No habits on this day. Add one under Habits.</p>` : ''}
       ${k !== t ? `<button class="btn plain sec" data-a="hopen" data-v="">Back to today</button>` : ''}</div>`;
   },
@@ -2447,7 +2463,7 @@ Object.assign(TABS, {
   hlist() {
     const act = activeHabits(), arch = db.habits.list.filter(h => h.archived), full = act.length >= MAX_HABITS;
     return `<div class="wrap"><h1 style="margin-bottom:6px">Habits</h1><p class="mute">Tap a name to change it. Archiving keeps the history.</p>
-      <div class="stack" style="margin-top:16px">${act.map(h => `<div class="hed"><input class="in" data-hn="${h.id}" value="${esc(h.name)}" maxlength="60" autocomplete="off" aria-label="Habit name"><button class="icb" data-a="harch" data-v="${h.id}" aria-label="Archive ${esc(h.name)}">${I.close}</button></div>`).join('')}
+      <div class="stack" style="margin-top:16px">${act.map(h => `<div class="hed"><input class="in" data-hn="${h.id}" value="${esc(h.name)}" maxlength="60" autocomplete="off" aria-label="Habit name"><button class="icb" data-a="harch" data-v="${h.id}" aria-label="Archive ${esc(h.name)}">${I.close}</button><button class="lk" data-a="hlink" data-v="${h.id}">${linkText(h)}. <u>Change</u></button></div>`).join('')}
         <button class="btn" data-a="hadd" ${full ? 'disabled' : ''}>${I.plus}Add a habit</button></div>
       <p class="mute small" style="margin-top:8px">${full ? 'Six is the limit. A short list is the point.' : `${act.length} active. Fewer than five works best.`}</p>
       ${arch.length ? `<section class="sec"><h2>Archived</h2><div class="list">${arch.map(h => `<div class="li off"><div><strong>${esc(h.name)}</strong><small>Since ${fmtDate(kdate(h.archived), {day: 'numeric', month: 'long', year: 'numeric'})}</small></div><button class="txtb" data-a="hback" data-v="${h.id}">Restore</button></div>`).join('')}</div></section>` : ''}
@@ -2489,7 +2505,7 @@ function mergeDaily(mine, f) {
   for (const i of f.list) {
     const free = h.list.filter(o => !used.has(o.id));
     let m = free.find(o => o.src === i.id) || free.find(o => !o.src && same(o.name, i.name)) || free.find(o => o.id === i.id && untouched(o));
-    if (!m) h.list.push(m = {id: 'dc-' + i.id, name: i.name, created: i.created, archived: i.archived});
+    if (!m) h.list.push(m = {id: 'dc-' + i.id, name: i.name, created: i.created, archived: i.archived, link: null, min: null});
     else { if (untouched(m)) { m.name = i.name; m.archived = i.archived; } if (i.created < m.created) m.created = i.created; }
     m.src = i.id; used.add(m.id); map[i.id] = m.id;
   }
@@ -2511,21 +2527,113 @@ Object.assign(A, {
   openEx(d) { ui.tab = 'exercises'; ui.page = null; ui.stack = []; goPage({t: 'exercise', v: d.v}); },
   habit(d) {
     const t = todayKey(), k = ui.hday && ui.hday < t ? ui.hday : t, l = db.habits.log[k] || [], on = l.includes(d.v), n = on ? l.filter(i => i !== d.v) : [...l, d.v];
-    if (n.length) db.habits.log[k] = n; else delete db.habits.log[k]; if (!on) ui.just = d.v; save('habits'); render();
+    if (n.length) db.habits.log[k] = n; else delete db.habits.log[k]; if (!on) ui.just = d.v;
+    const h = db.habits.list.find(o => o.id === d.v); if (h.link) { const a = db.habits.auto[k] ||= {}; if (on && LINKS[h.link][1](k) >= h.min) a[h.id] = 0; else delete a[h.id]; if (!Object.keys(a).length) delete db.habits.auto[k]; } save('habits'); render();
   },
   hstep(d) { const t = todayKey(), k = kshift(ui.hday && ui.hday < t ? ui.hday : t, +d.d); ui.hday = k >= t ? null : k; render(); },
-  hopen(d) { ui.tab = 'hday'; ui.hday = d.v || null; render(); rememberView(); },
+  hopen(d) { if (d.v || !['mday', 'hday'].includes(ui.tab)) ui.tab = 'hday'; ui.hday = d.v || null; render(); rememberView(); },
   hrange(d) { ui.range = +d.v; render(); },
   hstart(d) { db.habits.dayStart = +d.v; ui.hday = null; save('habits'); render(); },
   hadd() { openSheet(() => ({title: 'Add a habit', body: `<label class="field"><span>What do you want to do every day?</span><input class="in" id="hnew" data-c="name" maxlength="60" autocomplete="off" value="${esc(sheet?.st.name || '')}" placeholder="Stretch 10 min"></label>`, foot: `<button class="btn go" data-a="haddSave">Add</button>`}), {st: {name: ''}}); $('#hnew')?.focus(); },
-  haddSave() { const name = sheet.st.name.trim(); if (!name) return toast('Give the habit a name'); closeSheet(); if (activeHabits().length >= MAX_HABITS) return; db.habits.list.push({id: 'my-' + uid(), name, created: todayKey(), archived: null}); save('habits'); render(); toast(`${name} added`); },
+  haddSave() { const name = sheet.st.name.trim(); if (!name) return toast('Give the habit a name'); closeSheet(); if (activeHabits().length >= MAX_HABITS) return; db.habits.list.push({id: 'my-' + uid(), name, created: todayKey(), archived: null, link: null, min: null}); save('habits'); render(); toast(`${name} added`); },
   harch(d) { const h = db.habits.list.find(o => o.id === d.v); h.archived = todayKey(); save('habits'); render(); toast(`${h.name} archived. Its history stays`, 'Undo', () => { h.archived = null; save('habits'); render(); }); },
   hback(d) { if (activeHabits().length >= MAX_HABITS) return toast('Six active habits is the limit'); const h = db.habits.list.find(o => o.id === d.v); h.archived = null; save('habits'); render(); },
-  hwipe() { confirmSheet('Erase all ticks?', 'Every habit you have ticked off, on every day, will be gone. The habits themselves and your training stay. Export a backup first if you might want them back.', 'Erase all ticks', () => { const old = db.habits.log; db.habits.log = {}; save('habits'); render(); toast('Ticks erased', 'Undo', () => { db.habits.log = mergeHabits({list: [], log: old}, {list: [], log: db.habits.log}).log; save('habits'); render(); }); }, 'Keep them', true); },
+  hwipe() { confirmSheet('Erase all ticks?', 'Every habit you have ticked off, on every day, will be gone. The habits themselves and your training stay. Export a backup first if you might want them back.', 'Erase all ticks', () => { const old = db.habits.log, au = db.habits.auto; db.habits.log = {}; db.habits.auto = {}; save('habits'); render(); toast('Ticks erased', 'Undo', () => { db.habits.log = mergeLogs(old, db.habits.log); db.habits.auto = {...au, ...db.habits.auto}; save('habits'); render(); }); }, 'Keep them', true); },
   hbring() { bringSheet(); }, hbringText() { bringRead(sheet.st.text); },
   hbringFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { if (i.files[0] && sheet) bringRead(await i.files[0].text()); }; i.click(); },
   hbringSave() { const f = sheet.st.f; closeSheet(); try { localStorage.setItem(PREFIX + 'beforeImport', JSON.stringify({habits: db.habits})); } catch (e) { return toast('Not enough storage to do this safely. Nothing was changed.'); }
     db.habits = mergeDaily(db.habits, f); save('habits'); render(); toast('Daily Check is in', 'Undo', undoImport); }
+});
+
+/* =====================================================================
+   7e. MOBILITY
+   Seven movements in four groups. Every tick is saved at once, and each movement has a rough number of minutes, so a day adds up.
+   ===================================================================== */
+const MOVES = {
+  catcow: ['Cat-Cow', '10 slow reps. Round and arch your back in turn, on all fours.', 1],
+  needle: ['Thread the Needle', '8 per side. Rotate your upper back under your body.', 2],
+  chintuck: ['Chin Tuck', '10 reps, hold for 5 seconds. Pull your chin straight back.', 1],
+  wallslides: ['Wall Slides', '10 reps. Back and elbows against the wall, slide up.', 1],
+  couch: ['Couch Stretch', '2–3 min per side. Knee against the wall, keep the glute tight.', 5],
+  '9090': ['90/90 Hip Stretch', '60–90 seconds per side. Both knees at 90°, lean forward.', 3],
+  squat: ['Deep Squat Hold', 'Build toward 5 min a day, a little at a time.', 2]
+};
+const GROUPS = [['Morning', '', ['catcow', 'needle']], ['Work break', 'every 60–90 min', ['chintuck', 'wallslides']], ['Evening', '', ['couch', '9090']], ['During play', '', ['squat']]];
+const ORDER = GROUPS.flatMap(g => g[2]);
+const LONG_HOLD = ['couch', '9090'];
+const moveMin = id => db.mobility.min[id] ?? MOVES[id]?.[2] ?? 0;
+const movesOn = k => (db.mobility.log[k] || []).filter(id => MOVES[id]);
+const mobMin = k => movesOn(k).reduce((a, id) => a + moveMin(id), 0);
+/* days in a row with at least one movement; today is not missed until it is over, and days with illness neither break nor add */
+function mobStreak() {
+  const days = Object.keys(db.mobility.log).filter(k => movesOn(k).length).sort(), has = new Set(days), t = todayKey(); let now = 0, best = 0, run = 0;
+  if (!days.length) return {now, best, total: 0};
+  for (let k = days[0]; k <= t; k = kshift(k, 1)) { if (has.has(k)) best = Math.max(best, ++run); else if (k !== t && !illOn(kdate(k))) run = 0; }
+  return {now: run, best, total: days.length};
+}
+
+/* ---------- a daily habit that ticks itself ----------
+   auto[day][habit]: 1 = the app ticked it, 0 = you took the app's tick away, so it stays away */
+const LINKS = {mob: ['Mobility', mobMin]};
+const goalOf = kind => activeHabits().find(h => h.link === kind)?.min || 10;
+function autoTick(kind, k) {
+  const H = db.habits, out = [];
+  for (const h of habitsOn(k)) if (h.link === kind) {
+    const l = H.log[k] || [], a = H.auto[k] ||= {}, on = l.includes(h.id), reached = LINKS[kind][1](k) >= h.min;
+    if (reached && !on && a[h.id] !== 0) { H.log[k] = [...l, h.id]; a[h.id] = 1; out.push(h); }
+    else if (!reached && a[h.id] === 1) { H.log[k] = l.filter(i => i !== h.id); if (!H.log[k].length) delete H.log[k]; delete a[h.id]; }
+    else if (!reached && a[h.id] === 0) delete a[h.id];
+    if (!Object.keys(a).length) delete H.auto[k];
+  }
+  save('habits'); return out;
+}
+const linkText = h => h.link ? `Ticks itself at ${h.min} min of ${LINKS[h.link][0]}` : 'Ticked by hand';
+function linkSheet(id) {
+  const h = db.habits.list.find(o => o.id === id), st = {link: h.link || '', min: h.min || 10};
+  openSheet(() => ({title: esc(h.name), body: `<h3 style="margin-bottom:8px">How is it ticked?</h3>${segm('lkKind', [['', 'By hand'], ...Object.entries(LINKS).map(([k, v]) => [k, v[0]])], st.link)}
+      ${st.link ? `<div style="margin-top:14px">${stepper('Minutes that day', st.min, 'lkMin')}</div><p class="mute">When your ${LINKS[st.link][0]} minutes get there, this habit is ticked for you. You can still change it by hand.</p>` : ''}`,
+    foot: `<button class="btn go" data-a="lkSave">Save</button>`}), {st, id});
+}
+
+Object.assign(TABS, {
+  mday() {
+    const t = todayKey(), k = ui.hday && ui.hday < t ? ui.hday : t, on = movesOn(k), m = mobMin(k), goal = goalOf('mob'), first = Object.keys(db.mobility.log).concat(kshift(t, -30)).sort()[0];
+    return `<div class="wrap">${dayHead(k, first)}<div class="count" style="margin-top:14px"><b>${m}</b><span class="mute">of ${goal} min${m >= goal ? '. That is the day done.' : ''}</span></div>
+      ${db.active ? '<div class="note" style="margin-top:12px"><p>You have a session running. Save the long holds until it is over.</p></div>' : ''}
+      ${k === t && illNow() ? '<div class="note warnbox"><p>You are ill, so a day without mobility doesn’t break your streak.</p></div>' : ''}</div>
+      ${GROUPS.map(([name, when, ids]) => `<section class="mg"><div class="wrap"><h2>${name}</h2><span class="mute">${when || `About ${ids.reduce((a, id) => a + moveMin(id), 0)} min`}</span></div>
+        <div class="ex hb" style="--wax:var(--violet)">${ids.map(id => { const y = on.includes(id), [n, how] = MOVES[id]; return `<button class="row txt ${y ? 'done' : ''} ${ui.just === id ? 'just' : ''}" data-a="move1" data-v="${id}" aria-pressed="${y}"><span class="v"><strong>${n}</strong>${id === 'couch' ? '<em class="top1">The most important one</em>' : ''}<em>${how}${LONG_HOLD.includes(id) ? ' Not right before lifting.' : ''}</em></span><span class="lane"><span class="tin">${y ? I.check : ''}</span></span></button>`; }).join('')}</div></section>`).join('')}
+      <div class="wrap">${k !== t ? '<button class="btn plain sec" data-a="hopen" data-v="">Back to today</button>' : ''}</div>`;
+  },
+  mhist() {
+    const s = mobStreak(), days = Object.keys(db.mobility.log).filter(k => movesOn(k).length).sort().reverse(), shown = days.slice(0, ui.mshow || 30), n = ORDER.length;
+    const months = []; for (const k of shown) { const m = fmtDate(kdate(k), {month: 'long', year: 'numeric'}); if (months.at(-1)?.m !== m) months.push({m, rows: []}); months.at(-1).rows.push(k); }
+    return `<div class="wrap"><h1>History</h1><div class="stats" style="margin-top:20px">${[[s.now, 'Days in a row'], [s.total, 'Days in all'], [s.best, 'Best streak']].map(([b, l]) => `<div><b>${b}</b><span>${l}</span></div>`).join('')}</div>
+      ${days.length ? '' : '<p class="mute" style="margin-top:26px">Nothing here yet. Tick a movement and the day shows up.</p>'}
+      ${months.map(m => `<section class="sec"><h2>${m.m}</h2><div class="list">${m.rows.map(k => { const l = movesOn(k); return `<button class="li" data-a="mopen" data-v="${k}"><span class="day"><b>${new Date(kdate(k)).getDate()}</b><small>${fmtDate(kdate(k), {weekday: 'short'})}</small></span><span class="dot" style="--wax:var(--violet)"></span><div><strong>${mobMin(k)} min, ${l.length} of ${n}</strong><small>${ORDER.filter(i => l.includes(i)).map(i => MOVES[i][0]).join(', ')}</small></div>${I.next}</button>`; }).join('')}</div></section>`).join('')}
+      ${days.length ? `<div class="stack sec">${days.length > shown.length ? '<button class="btn" data-a="mmore">Show older</button>' : ''}<button class="btn warn" data-a="mwipe">Erase mobility history</button></div>` : ''}</div>`;
+  },
+  mguide() {
+    const yt = q => `https://www.youtube.com/results?search_query=${q}`, link = ([n, sub, url]) => `<a class="li" href="${url}" target="_blank" rel="noopener"><div><strong>${n}</strong><small>${sub}</small></div>${I.next}</a>`, S = 'Search on YouTube';
+    return `<div class="wrap"><h1>Guide</h1><section class="sec" style="margin-top:20px"><h2>In short</h2><div class="list">${[...GROUPS.map(([g, , ids]) => [g, ids.map(i => MOVES[i][0]).join(' and ')]), ['Give it time', 'Expect 4–6 weeks before your posture looks different']].map(([a, b]) => `<div class="li" style="min-height:56px"><div><small>${a}</small><strong>${b}</strong></div></div>`).join('')}</div></section>
+      <section class="sec"><h2>Minutes</h2><p class="mute">Roughly what each one takes you, both sides included. A day’s minutes are counted from these.</p>${ORDER.map(id => stepper(MOVES[id][0], moveMin(id), 'mmin', id)).join('')}</section>
+      <section class="sec"><h2>Videos</h2><div class="list">${[['Couch Stretch', 'HERO Movement, five versions', 'https://www.heromovement.net/videos/couch-stretch/'], ['Couch Stretch', S, yt('couch+stretch+hip+flexor')], ['90/90 Hip', 'Tom Merrick, 12 minutes to follow, with a PDF', 'https://www.bodyweightwarrior.co.uk/blog/12-min-hip-mobility-routine/'], ['Cat-Cow', S, yt('cat+cow+stretch+spine+yoga')], ['Thread the Needle', S, yt('thread+the+needle+thoracic+rotation')], ['Chin Tuck', S, yt('chin+tuck+neck+posture+exercise')], ['Wall Slides', S, yt('wall+slides+shoulder+posture')], ['Deep Squat Hold', S, yt('deep+squat+hold+daily+mobility')]].map(link).join('')}</div></section>
+      <section class="sec"><h2>Channels</h2><div class="list">${[['Tom Merrick, Bodyweight Warrior', 'Best for mobility. Search for “daily flexibility”', 'https://www.youtube.com/@BodyweightWarrior'], ['Squat University', 'Best for the upper back', 'https://www.youtube.com/@SquatUniversity']].map(link).join('')}</div></section></div>`;
+  }
+});
+
+Object.assign(A, {
+  move1(d) {
+    const t = todayKey(), k = ui.hday && ui.hday < t ? ui.hday : t, l = db.mobility.log[k] || [], on = l.includes(d.v), n = on ? l.filter(i => i !== d.v) : [...l, d.v];
+    if (n.length) db.mobility.log[k] = n; else delete db.mobility.log[k]; if (!on) ui.just = d.v;
+    save('mobility'); const got = autoTick('mob', k); render(); if (got.length) toast(`${got[0].name}: ticked in Health Tracking`);
+  },
+  mopen(d) { ui.tab = 'mday'; ui.hday = d.v === todayKey() ? null : d.v; render(); rememberView(); },
+  mmore() { ui.mshow = (ui.mshow || 30) + 60; render(); },
+  mmin(d) { db.mobility.min[d.v] = Math.max(1, Math.min(30, moveMin(d.v) + +d.d)); save('mobility'); autoTick('mob', todayKey()); render(); },
+  mwipe() { confirmSheet('Erase mobility history?', 'Every day of mobility will be gone. Your habits and your training stay. Export a backup first if you might want it back.', 'Erase history', () => { const old = db.mobility.log; db.mobility.log = {}; save('mobility'); render(); toast('Mobility history erased', 'Undo', () => { db.mobility.log = mergeLogs(old, db.mobility.log); save('mobility'); render(); }); }, 'Keep it', true); },
+  hlink(d) { linkSheet(d.v); }, lkKind(d) { sheet.st.link = d.v; cs(); }, lkMin(d) { sheet.st.min = Math.max(1, Math.min(60, sheet.st.min + +d.d)); cs(); },
+  lkSave() { const {st, id} = sheet, h = db.habits.list.find(o => o.id === id); closeSheet(); h.link = st.link || null; h.min = st.link ? st.min : null; save('habits'); if (h.link) autoTick(h.link, todayKey()); render(); }
 });
 
 /* =====================================================================
@@ -2566,7 +2674,7 @@ visualViewport?.addEventListener('resize', () => document.documentElement.style.
 if (loadAll() === 'newer') {
   $('#main').innerHTML = `<div class="wrap"><h1>This app is older than your log</h1><p style="margin:12px 0 20px">Your data was saved by a newer version. Nothing has been changed. Close the app, connect to the internet and open it again.</p><button class="btn go" onclick="location.reload()">Try again</button></div>`;
 } else {
-  save('meta', 'profile', 'plan', 'ill', 'habits');
+  save('meta', 'profile', 'plan', 'ill', 'habits', 'mobility');
   ui.gate = isIOS && !standalone() && !db.profile.done && location.protocol.startsWith('http');
   let v = {}; try { v = JSON.parse(localStorage.getItem(PREFIX + 'view')) || {}; } catch (e) {}
   if (!stale(v.at)) { if (TABS[v.tab]) ui.tab = v.tab; } else if (!(db.active && (v.log ?? true))) v.y = 0;
@@ -2588,7 +2696,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   }).catch(() => {});
 }
 
-window.hybridLog = {db, LIBRARY, e1rm, kgFor, warmupSets, recordFlags, sessionTotals, readBackup, backupText, exOf, suggest, exById, generate, funcState, coachState, comeback, readActivity, readDaily, mergeDaily, mergeHabits, hstats, liftTrend};   /* for tests */
+window.hybridLog = {db, LIBRARY, e1rm, kgFor, warmupSets, recordFlags, sessionTotals, readBackup, backupText, exOf, suggest, exById, generate, funcState, coachState, comeback, readActivity, readDaily, mergeDaily, mergeHabits, hstats, liftTrend, mobStreak, mobMin};   /* for tests */
 })();
 </script>
 </body>
