@@ -147,6 +147,35 @@ textarea.in{min-height:84px;resize:none;line-height:1.35}
 
 .week .t i.sick,.dot.sick{background:var(--bg);box-shadow:inset 0 0 0 4px var(--yellow),0 0 0 4px var(--bg)}.dot.sick{box-shadow:inset 0 0 0 4px var(--yellow)}
 
+/* home and health tracking */
+.athome #nav{display:none}.athome #main{padding-bottom:calc(var(--bot) + 28px)}.athome #mini{padding-bottom:calc(var(--bot) + 8px)}
+#nav button:first-child{position:relative}#nav button:first-child::after{content:"";position:absolute;right:0;top:12px;bottom:12px;width:2px;background:var(--line)}
+.hm{display:flex;align-items:flex-start;gap:8px}.hm>div{flex:1}.hm h1{font-size:38px}.hm p{margin-top:4px}.hm p+p{margin-top:0}.hm .icb{margin:-4px -12px 0 0}
+.seg.state{margin-top:14px}.seg.state+.note{margin-top:10px}
+.seg .sick[aria-pressed=true]{background:var(--yellow);color:var(--onwax)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{min-height:150px;border-radius:18px;background:var(--up);padding:14px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.tile:active{background:var(--up2)}
+.tile .tin{width:48px;height:48px;background:none;box-shadow:inset 0 0 0 3px var(--wax);color:var(--wax)}.tile .tin svg{width:26px;height:26px}
+.tile.done .tin{background:var(--wax);color:var(--onwax);box-shadow:none}
+.tile em{font:26px/1 var(--num);width:48px;height:48px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:0;
+  background:conic-gradient(var(--wax) calc(var(--p)*1turn),var(--line) 0)}.tile em::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--up);z-index:-1}
+.tile .tin:has(em){box-shadow:none}
+.tile strong{display:block;font-size:20px;line-height:1.15;letter-spacing:-.01em}.tile b{display:block;font-weight:600;font-size:16px;line-height:1.25;margin-top:4px}.tile small{display:block;font-size:15px;color:var(--mute)}
+.mx{margin-top:8px}.mh,.mr{display:grid;grid-template-columns:104px repeat(7,1fr);align-items:center}
+.mh i{font-style:normal;font-size:14px;text-align:center;color:var(--mute)}.mh .now{color:var(--ink);font-weight:700}
+.mr{position:relative;height:38px}.mr::before{content:"";position:absolute;left:104px;right:0;top:13px;height:12px;border:solid var(--line);border-width:2px 0}
+.mr span{font-weight:600;font-size:16px}.mr i{position:relative;display:grid;place-items:center;height:38px}
+.mr u{width:calc(10px + 16px*var(--s,1));height:calc(10px + 16px*var(--s,1));border-radius:50%;background:var(--wax);box-shadow:0 0 0 3px var(--bg)}
+.mr.ill u{background:var(--bg);box-shadow:inset 0 0 0 4px var(--yellow),0 0 0 3px var(--bg)}
+.li .val{font-size:34px;line-height:1;white-space:nowrap}.val i{font:500 16px/1 var(--text);color:var(--mute);margin-left:4px}
+.dayb{display:flex;align-items:center;gap:4px;margin:0 -10px}.dayb>div{flex:1;text-align:center}.dayb .icb[disabled]{opacity:.25}
+.hb{padding-top:10px}.hb .row{min-height:74px}.hb .row .v strong{font-size:19px}.hb .row.txt .v em{font-size:15px;margin-top:2px}.hb .row.txt .tin{width:50px;height:50px}
+.hbar{margin-top:18px}.hbar p{display:flex;justify-content:space-between;gap:12px}.hbar p span{color:var(--mute);white-space:nowrap}
+.hbar div{position:relative;height:14px;border:solid var(--line);border-width:3px 0;margin-top:7px}.hbar i{position:absolute;left:0;top:-3px;bottom:-3px;border:solid var(--ink);border-width:3px 0}
+#yr{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 var(--pad)}#yr::-webkit-scrollbar{display:none}#yr svg{display:block;width:auto;height:auto;stroke:none}#yr text{fill:var(--mute);font-size:12px}
+.hed{display:flex;gap:6px;align-items:center}.hed .in{flex:1;min-width:0}
+
 /* session */
 #head{display:none;align-items:center;gap:6px;padding:calc(var(--top) + var(--air) + 6px) 8px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
 .logging #head{display:flex}.logging #main{padding-top:0;padding-bottom:40px}
@@ -300,7 +329,7 @@ ol.guide li>div{flex:1;min-width:0}ol.guide li{padding:18px 0}ol.guide b{color:v
 ol.how{margin:18px 0;padding:0;list-style:none;counter-reset:n}
 ol.how li{counter-increment:n;display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
 ol.how li::before{content:counter(n);font:28px/1 var(--num);color:var(--yellow);width:20px}
-@media (max-width:359px){.row .v b{font-size:28px}:root{--lane:66px;--pad:14px}}
+@media (max-width:359px){.mh,.mr{grid-template-columns:96px repeat(7,1fr)}.mr::before{left:96px}.mr span{font-size:15px}.mh i{font-size:12px}.tile{padding:12px}#nav button{font-size:12px}.row .v b{font-size:28px}:root{--lane:66px;--pad:14px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}#flash.on{animation:none;opacity:1}}
 </style>
 </head>
@@ -350,8 +379,11 @@ ol.how li::before{content:counter(n);font:28px/1 var(--num);color:var(--yellow);
    }
    Fields for later stages exist from the start and are null until used.
    ===================================================================== */
-const VERSION = '2.3.1', SCHEMA = 1, PREFIX = 'hybrid.';
-const KEYS = ['meta','profile','settings','places','exercises','sessions','cardio','ill','plan','active'];
+const VERSION = '3.0.0', SCHEMA = 1, PREFIX = 'hybrid.';
+const KEYS = ['meta','profile','settings','places','exercises','sessions','cardio','ill','plan','active','habits'];
+/* daily habits start with these four; days are written as 2026-12-28, in local time */
+const HABITS = ['Walk 10,000 steps', 'Breathwork 5 min', 'Mobility 10 min', 'Meditate 5 min'];
+const dkey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 const DEFAULTS = {
   meta: () => ({schema: SCHEMA, created: Date.now(), lastExport: null}),
@@ -365,7 +397,8 @@ const DEFAULTS = {
   exercises: () => ({custom: [], edits: {}, hidden: []}),
   sessions: () => [], cardio: () => [], ill: () => [],
   plan: () => ({phase: 'competition', phases: null, cycleStart: null, sickAt: null, minutes: 60, tests: [], goals: []}),
-  active: () => null
+  active: () => null,
+  habits: () => ({list: HABITS.map((name, i) => ({id: 'h' + (i + 1), name, created: dkey(Date.now() - 4 * 36e5), archived: null})), log: {}, dayStart: 4})
 };
 const MIGRATIONS = {/* 1: data => ({...data, meta: {...data.meta, schema: 2}}) */};
 
@@ -507,6 +540,11 @@ const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); r
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const restLeft = (rest, now) => rest.start + rest.dur * 1000 - now;
 
+const DAYKEY = /^\d{4}-\d{2}-\d{2}$/;
+const okHabits = h => Array.isArray(h.list) && h.list.every(o => o && /^[\w-]+$/.test(o.id) && typeof o.name === 'string' && DAYKEY.test(o.created) && (o.archived == null || DAYKEY.test(o.archived)))
+  && !!h.log && typeof h.log === 'object' && Object.entries(h.log).every(([k, l]) => DAYKEY.test(k) && Array.isArray(l) && l.every(i => typeof i === 'string'));
+const union = (a = [], b = []) => [...new Set([...a, ...b])];
+const mergeHabits = (a, b) => ({...a, list: [...a.list, ...b.list.filter(o => !a.list.some(x => x.id === o.id))], log: Object.fromEntries(union(Object.keys(a.log), Object.keys(b.log)).sort().map(k => [k, union(a.log[k], b.log[k])]))});
 /* Import: check the shape, bring old versions up to date, reject anything else with a reason */
 function readBackup(text) {
   let f; try { f = JSON.parse(text); } catch (e) { throw new Error('This file is not a Hybrid Log backup.'); }
@@ -522,7 +560,7 @@ function readBackup(text) {
   const okCar = c => id(c) && typeof c.at === 'number' && CARDIO[c.type] && LEVELS[c.level] && typeof c.min === 'number';
   const okEx = e => id(e) && typeof e.name === 'string' && PARTS[e.part] && UNITS[e.unit] && LOADS[e.load] && num(e.reps) && [e.pat, e.zones, e.kit].every(Array.isArray);
   const list = (l, ok) => Array.isArray(l) && l.every(ok);
-  if (!list(d.sessions, okSes) || !list(d.cardio, okCar) || (d.active && !okSes(d.active)) || (d.ill && !list(d.ill, i => id(i) && typeof i.from === 'number' && num(i.to))) || (d.exercises && !list(d.exercises.custom || [], okEx)) || (d.places && !list(d.places, id)))
+  if (!list(d.sessions, okSes) || !list(d.cardio, okCar) || (d.active && !okSes(d.active)) || (d.ill && !list(d.ill, i => id(i) && typeof i.from === 'number' && num(i.to))) || (d.exercises && !list(d.exercises.custom || [], okEx)) || (d.places && !list(d.places, id)) || (d.habits && !okHabits(d.habits)))
     throw new Error('The backup is damaged, so nothing was imported.');
   return {...f, data: d};
 }
@@ -1137,6 +1175,7 @@ const I = Object.fromEntries(Object.entries({
   down: '<path d="m6 9 6 6 6-6"/>', back: '<path d="m15 5-7 7 7 7"/>', next: '<path d="m9 5 7 7-7 7"/>', swap: '<path d="M4 8h14l-3.500-3.500M20 16H6l3.500 3.500"/>',
   more: '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g>',
   home: '<path d="m4 11 8-7 8 7v9H4z"/>', gym: '<path d="M7 7v10M17 7v10M3.500 9.500v5M20.500 9.500v5M7 12h10"/>', pin: '<path d="M12 21s7-6.200 7-11a7 7 0 0 0-14 0c0 4.800 7 11 7 11z"/>',
+  chart: '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>',
   erase: '<path d="M9 6h11v12H9l-5-6zM12.500 9.500l4 5M16.500 9.500l-4 5"/>'
 }).map(([k, v]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${v}</svg>`]));
 const placeIcon = id => id === 'gym' ? I.gym : id === 'home' ? I.home : I.pin;
@@ -1160,11 +1199,11 @@ function setsText(ex, item) {
   return w.map(s => setText(ex, item, s)).join(', ');
 }
 
-const ui = {tab: 'today', page: null, log: false, editId: null, rpeFor: null, just: null, hist: 'all', lib: 'all', q: '', showHidden: false, sel: null, update: null, months: 4};
+const ui = {tab: 'home', hday: null, range: 7, page: null, log: false, editId: null, rpeFor: null, just: null, hist: 'all', lib: 'all', q: '', showHidden: false, sel: null, update: null, months: 4};
 let sheet = null, toastT = 0, undoFn = null;
 const session = () => ui.editId ? db.sessions.find(s => s.id === ui.editId) : db.active;
 function saveSession() { if (ui.editId) { dirty(); save('sessions'); } else save('active'); }
-function rememberView() { try { localStorage.setItem(PREFIX + 'view', JSON.stringify({log: ui.log && !ui.editId, tab: ui.tab, y: $('#main').scrollTop})); } catch (e) {} }
+function rememberView() { try { localStorage.setItem(PREFIX + 'view', JSON.stringify({log: ui.log && !ui.editId, tab: ui.tab, y: $('#main').scrollTop, at: Date.now()})); } catch (e) {} }
 
 function toast(msg, action, fn) {
   undoFn = fn || null;
@@ -1185,18 +1224,20 @@ function closeSheet() { const s = sheet; sheet = null; document.documentElement.
    6. SCREENS
    ===================================================================== */
 let lastRoute = '';
+const WORKOUT = [['today', 'Today', I.today], ['history', 'History', I.list], ['exercises', 'Exercises', I.bell], ['settings', 'Settings', I.gear]];
+const HEALTH = [['hday', 'Today', I.check], ['hprog', 'Progress', I.chart], ['hlist', 'Habits', I.list]];
 function render() {
   const root = document.documentElement, main = $('#main');
   const setup = !db.profile.done && !ui.log && ui.page?.t !== 'strava';
   root.dataset.theme = db.settings.theme;
   $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
-  root.classList.toggle('logging', ui.log && !!session()); root.classList.toggle('setup', setup);
+  root.classList.toggle('logging', ui.log && !!session()); root.classList.toggle('setup', setup); root.classList.toggle('athome', ui.tab === 'home' && !ui.page && !setup);
   const route = setup ? 'setup' + db.profile.step + (ui.gate ? 'g' : '') : ui.log ? 'log' + ui.editId : ui.tab + JSON.stringify(ui.page);
   const y = main.scrollTop;
   main.innerHTML = setup ? viewSetup() : ui.log && session() ? viewSession() : ui.page ? PAGES[ui.page.t](ui.page) : TABS[ui.tab]();
-  main.scrollTop = route === lastRoute ? y : 0; lastRoute = route;
+  main.scrollTop = route === lastRoute ? y : 0; lastRoute = route; const yr = $('#yr'); if (yr) yr.scrollLeft = yr.scrollWidth;
   $('#head').innerHTML = ui.log && session() ? viewHead() : '';
-  $('#nav').innerHTML = [['today', 'Today', I.today], ['history', 'History', I.list], ['exercises', 'Exercises', I.bell], ['settings', 'Settings', I.gear]]
+  $('#nav').innerHTML = [['home', 'Home', I.home], ...(HEALTH.some(h => h[0] === ui.tab) ? HEALTH : WORKOUT)]
     .map(([k, l, i]) => `<button data-a="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${i}${l}</button>`).join('');
   $('#mini').hidden = !db.active; $('#mini').style.display = db.active && !root.matches('.logging,.setup') ? '' : 'none';
   drawRest(); drawTimer(); tick(); ui.just = null;
@@ -1310,12 +1351,15 @@ const TABS = {
         <button class="btn plain" style="margin-top:12px" data-a="checkUpdate">Check for an update</button></section></div>`;
   }
 };
-function notices() {
-  const out = [], days = db.sessions.length || db.cardio.length ? Math.floor((Date.now() - (db.meta.lastExport || db.meta.created)) / 864e5) : 0;
+function noticeList() {
+  const out = [], days = db.sessions.length || db.cardio.length || Object.keys(db.habits.log).length ? Math.floor((Date.now() - (db.meta.lastExport || db.meta.created)) / 864e5) : 0;
   if (!storageOK) out.push('<p><strong>This browser blocks storage.</strong> Nothing you log will be saved. Leave private mode, or open the app from your home screen.</p>');
   if (ui.update) out.push(`<p>A new version is ready. Your log stays as it is.</p><button class="btn go" data-a="update">Restart the app</button>`);
   if (days >= 14) out.push(`<p>${db.meta.lastExport ? `Your last backup is ${days} days old.` : 'You have not made a backup yet.'} If the phone is lost, so is the log.</p><button class="btn" data-a="export">Export a backup</button>`);
-  out.push(...svNote());
+  return out;
+}
+function notices() {
+  const out = [...noticeList(), ...svNote()];
   return `<div class="stack" style="margin:12px 0 18px">${out.map(o => `<div class="note">${o}</div>`).join('')}</div>`;
 }
 function libList() {
@@ -1584,8 +1628,8 @@ async function exportData() {
 function importData() {
   const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
   i.onchange = async () => { if (!i.files[0]) return; let b; try { b = readBackup(await i.files[0].text()); } catch (e) { return toast(e.message); }
-    const d = {...b.data, exportedAt: +new Date(b.exportedAt) || null}, n = d.sessions.length, c = d.cardio.length, have = db.sessions.length + db.cardio.length;
-    openSheet(() => ({title: 'Import backup', body: `<p>From ${fmtDate(b.exportedAt, {day: 'numeric', month: 'long', year: 'numeric'})}: ${plural(n, 'strength session')} and ${plural(c, 'conditioning session')}.</p>${have ? `<p style="margin-top:10px">This phone has ${plural(db.sessions.length, 'strength session')} and ${plural(db.cardio.length, 'conditioning session')}. Replace swaps everything, settings too. Combine keeps your settings and adds the sessions that are missing.</p>` : ''}`,
+    const d = {...b.data, exportedAt: +new Date(b.exportedAt) || null}, n = d.sessions.length, c = d.cardio.length, days = h => { const k = h ? Object.keys(h.log).length : 0; return k ? `, and habits on ${plural(k, 'day')}` : ''; }, have = db.sessions.length + db.cardio.length + Object.keys(db.habits.log).length;
+    openSheet(() => ({title: 'Import backup', body: `<p>From ${fmtDate(b.exportedAt, {day: 'numeric', month: 'long', year: 'numeric'})}: ${plural(n, 'strength session')} and ${plural(c, 'conditioning session')}${days(d.habits)}.</p>${have ? `<p style="margin-top:10px">This phone has ${plural(db.sessions.length, 'strength session')} and ${plural(db.cardio.length, 'conditioning session')}${days(db.habits)}. Replace swaps everything, settings too. Combine keeps your settings and adds the sessions that are missing.</p>` : ''}`,
       foot: `<div class="stack"><button class="btn go" data-a="impReplace">${have ? 'Replace everything' : 'Import'}</button>${have ? `<button class="btn" data-a="impMerge">Combine</button>` : ''}</div>`}), {data: d}); };
   i.click();
 }
@@ -1593,7 +1637,7 @@ const hasUndo = () => localStorage.getItem(PREFIX + 'beforeImport') != null;
 function applyImport(d, merge) {
   try { localStorage.setItem(PREFIX + 'beforeImport', JSON.stringify(Object.fromEntries(KEYS.map(k => [k, db[k]])))); } catch (e) { return toast('Not enough storage to import safely. Nothing was changed.'); }
   if (merge) {
-    db.sessions = mergeById(db.sessions, d.sessions, 'startedAt'); db.cardio = mergeById(db.cardio, d.cardio, 'at'); db.ill = mergeById(db.ill, d.ill || [], 'from');
+    db.sessions = mergeById(db.sessions, d.sessions, 'startedAt'); db.cardio = mergeById(db.cardio, d.cardio, 'at'); db.ill = mergeById(db.ill, d.ill || [], 'from'); if (d.habits) db.habits = mergeHabits(db.habits, d.habits);
     db.exercises.custom = [...db.exercises.custom, ...(d.exercises?.custom || []).filter(e => !db.exercises.custom.some(o => o.id === e.id))];
     db.exercises.edits = {...(d.exercises?.edits || {}), ...db.exercises.edits};
   } else KEYS.forEach(k => { if (d[k] !== undefined) { const def = DEFAULTS[k](); db[k] = def && !Array.isArray(def) && d[k] ? {...def, ...d[k]} : d[k]; } });
@@ -1601,13 +1645,13 @@ function applyImport(d, merge) {
   if (!merge) { db.meta.schema = SCHEMA; db.meta.lastExport = d.exportedAt; }
   afterSwap(); toast('Backup imported', 'Undo', undoImport);
 }
-function undoImport() { try { const d = JSON.parse(localStorage.getItem(PREFIX + 'beforeImport')); KEYS.forEach(k => db[k] = d[k] ?? DEFAULTS[k]()); localStorage.removeItem(PREFIX + 'beforeImport'); afterSwap(); toast('Import undone'); } catch (e) { toast('There is no import to undo'); } }
+function undoImport() { try { const d = JSON.parse(localStorage.getItem(PREFIX + 'beforeImport')); KEYS.forEach(k => { if (k in d) db[k] = d[k] ?? DEFAULTS[k](); }); localStorage.removeItem(PREFIX + 'beforeImport'); afterSwap(); toast('Import undone'); } catch (e) { toast('There is no import to undo'); } }
 function afterSwap() { dirty(); libCache = null; normalise(); save(...KEYS); Object.assign(ui, {log: false, page: null, editId: null, rpeFor: null}); keepAwake(); render(); }
 
 /* =====================================================================
    7. ACTIONS (every button has data-a)
    ===================================================================== */
-const goPage = p => { ui.stack ||= []; if (ui.page) ui.stack.push(ui.page); ui.page = p; ui.draft = null; render(); };
+const goPage = p => { ui.stack ||= []; if (ui.tab === 'home') ui.tab = {strava: 'settings', session: 'history'}[p.t] || 'today'; if (ui.page) ui.stack.push(ui.page); ui.page = p; ui.draft = null; render(); };
 const backPage = () => { ui.page = ui.stack?.pop() || null; ui.draft = null; render(); };
 const cs = () => { drawSheet(); };
 function begin(o) {
@@ -1625,12 +1669,12 @@ function tickSet(id) {
   saveSession(); render();
 }
 const A = {
-  tab(d) { ui.tab = d.v; ui.page = null; ui.sel = null; ui.stack = []; render(); rememberView(); },
+  tab(d) { ui.tab = d.v; ui.hday = null; ui.page = null; ui.sel = null; ui.stack = []; render(); rememberView(); },
   page(d) { goPage({t: d.t, v: d.v || ''}); }, backPage,
   toastAct() { $('#toast').classList.remove('on'); undoFn?.(); }, closeSheet, yes() { const f = sheet.fn; closeSheet(); f(); },
   /* setup */
   skipGate() { ui.gate = false; render(); },
-  step(d) { const p = db.profile; p.step += +d.d; if (p.step > STEPS.length) { p.done = true; ui.tab = 'today'; navigator.storage?.persist?.(); } save('profile'); render(); },
+  step(d) { const p = db.profile; p.step += +d.d; if (p.step > STEPS.length) { p.done = true; ui.tab = 'home'; navigator.storage?.persist?.(); } save('profile'); render(); },
   share(d) { db.profile.cardioShare = Math.max(0, Math.min(100, db.profile.cardioShare + 5 * d.d)); save('profile'); render(); },
   prof(d) { const p = db.profile; p[d.v] = Math.max(1, Math.min(14, p[d.v] + +d.d)); if (p.maxStrength > p.maxSessions) p[d.v === 'maxSessions' ? 'maxStrength' : 'maxSessions'] = p[d.v]; save('profile'); render(); },
   sport(d) { const s = db.profile.sports; s.includes(d.v) ? s.splice(s.indexOf(d.v), 1) : s.push(d.v); save('profile'); render(); },
@@ -1717,7 +1761,7 @@ const A = {
   export() { exportData(); }, import() { importData(); }, undoImport,
   impReplace() { const d = sheet.data; closeSheet(); applyImport(d, false); }, impMerge() { const d = sheet.data; closeSheet(); applyImport(d, true); },
   update() { ui.update?.postMessage('skip-waiting'); },
-  async checkUpdate() { const r = await navigator.serviceWorker?.getRegistration?.(); if (!r) return toast('Updates only work from the published address'); try { await r.update(); toast(r.installing || r.waiting ? 'New version found. Restart from Today' : 'You have the latest version'); } catch (e) { toast('No connection. Try again when you are online'); } }
+  async checkUpdate() { const r = await navigator.serviceWorker?.getRegistration?.(); if (!r) return toast('Updates only work from the published address'); try { await r.update(); toast(r.installing || r.waiting ? 'New version found. Restart from Home' : 'You have the latest version'); } catch (e) { toast('No connection. Try again when you are online'); } }
 };
 /* ---------- moving and removing exercises: definitions stay, so old sessions keep their names and numbers ---------- */
 const snapshotEx = () => structuredClone(db.exercises);
@@ -2278,6 +2322,213 @@ function svReturn() {
 }
 
 /* =====================================================================
+   7d. HOME AND HEALTH TRACKING
+   Home sits on top of the other parts and only reads from them. Habits have a day of their own that starts at 4:00 unless changed,
+   so a tick just after midnight lands on the day it belongs to. Days with illness are left out of every percentage.
+   ===================================================================== */
+const MAX_HABITS = 6, AWAY = 30 * 6e4;
+const hkey = t => { const d = new Date(t); d.setHours(d.getHours() - db.habits.dayStart); return dkey(d); };
+const kdate = k => { const [y, m, d] = k.split('-').map(Number); return +new Date(y, m - 1, d); };
+const kshift = (k, n) => dkey(addDays(kdate(k), n));
+const todayKey = () => hkey(Date.now());
+const lateNote = () => { const h = db.habits.dayStart; return new Date().getHours() < h ? `, until ${h}:00` : ''; };
+const habitsOn = k => db.habits.list.filter(h => h.created <= k && !(h.archived && h.archived <= k));
+const activeHabits = () => db.habits.list.filter(h => !h.archived);
+const ticksOn = k => { const l = db.habits.log[k] || []; return habitsOn(k).filter(h => l.includes(h.id)); };
+const firstKey = () => [todayKey(), ...db.habits.list.map(h => h.created), ...Object.keys(db.habits.log)].reduce((a, k) => k < a ? k : a);
+/* ticks done and possible over the last n days, ending `back` days ago */
+function hstats(n, back = 0) {
+  const end = kshift(todayKey(), -back), first = firstKey(), out = {done: 0, all: 0, days: 0, ill: 0, per: {}};
+  let k = kshift(end, 1 - n); if (k < first) k = first;
+  for (; k <= end; k = kshift(k, 1)) {
+    const act = habitsOn(k); if (!act.length) continue;
+    if (illOn(kdate(k))) { out.ill++; continue; }
+    out.days++; const l = db.habits.log[k] || [];
+    for (const h of act) { const p = out.per[h.id] ||= {done: 0, all: 0}, on = l.includes(h.id); p.all++; out.all++; if (on) { p.done++; out.done++; } }
+  }
+  return out;
+}
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+
+/* ---------- home ---------- */
+const stale = at => !at || Date.now() - at > AWAY || hkey(at) !== todayKey();
+let awayAt = 0;
+/* the app often stays in memory for days, so coming back works like opening it */
+function comeBack() {
+  if (!awayAt || !db.profile.done || ui.log || ui.timer || sheet || ui.page || ui.sel) return;
+  if (stale(awayAt)) { ui.tab = 'home'; ui.hday = null; render(); } else if (ui.tab === 'home') render();
+}
+/* one message at a time, the most urgent first */
+function homeNote(now) {
+  const l = noticeList(); if (l.length) return l[0];
+  const p = phaseAt(db.plan, db.profile.event, now), end = phaseEnd(db.plan, db.profile.event, now), name = PHASES[p.id].name;
+  if (p.ended || end && dayNo(now) > dayNo(end)) return `<p>${p.ended ? 'Your event and the two recovery weeks are behind you.' : `${name} has run its ${PHASE_WEEKS[p.id]} weeks.`} Pick what you want to build next.</p><button class="btn" data-a="page" data-t="phase">Choose the next phase</button>`;
+  return svNote()[0] || '';
+}
+function workTile(now) {
+  const k = todayKey(), S = db.sessions.filter(s => hkey(s.startedAt) === k), C = db.cardio.filter(c => hkey(c.at) === k), w = weekData(weekStart(kdate(k))), n = w.str.length + w.car.length, max = db.profile.maxSessions;
+  const week = `${n} of ${max} this week`;
+  if (db.active) return {text: 'Session running', sub: 'Tap to continue', go: 'openLog'};
+  if (S.length || C.length) return {done: true, text: S.length ? esc(S.at(-1).title || 'Strength') : `${CARDIO[C.at(-1).type]}, ${mins(C.at(-1).min * 6e4)}`, sub: week};
+  if (illNow()) return {text: 'Rest until you are well', sub: ''};
+  return n >= max ? {text: 'Rest, your week is full', sub: week} : {text: 'Not yet', sub: week};
+}
+const tile = (tab, wax, name, mark, o) => `<button class="tile ${o.done ? 'done' : ''}" style="--wax:var(--${wax})" data-a="${o.go || 'tab'}" data-v="${tab}"><span class="tin">${o.done ? I.check : mark}</span><span><strong>${name}</strong><b>${o.text}</b>${o.sub ? `<small>${o.sub}</small>` : ''}</span></button>`;
+/* estimated max in a lift now, against about six weeks ago; the same sets count as on the exercise page */
+function liftTrend(id, now) {
+  const r = history(id).map(o => ({t: o.s.startedAt, m: Math.max(0, ...workSets(o.item).filter(s => s.kg && s.rpe && s.reps <= 10).map(s => e1rm(s.kg, s.reps, s.rpe)))})).filter(o => o.m);
+  if (r.length < 3) return {n: r.length};
+  const old = r.filter(o => now - o.t >= 35 * DAY), base = old.length ? old.slice(0, 2).reduce((a, o) => o.m > a.m ? o : a) : r.at(-1), half = m => Math.round(m * 2) / 2;
+  const kg = half(Math.max(r[0].m, r[1].m));
+  return {n: r.length, kg, diff: kg - half(base.m), since: base.t};
+}
+const signed = n => n > 0 ? '+' + tidy(n) : n < 0 ? '−' + tidy(-n) : '';
+function progressList(now) {
+  const lifts = ['deadlift', 'squat', 'military', 'bench'].filter(id => exById(id) && (id !== 'bench' || history(id).length) && !(hidden(id) && !history(id).length)).map(id => ({e: exById(id), ...liftTrend(id, now)}));
+  const ready = lifts.filter(l => l.kg), wait = lifts.filter(l => !l.kg), row = (a, name, sub, val, unit) => `<button class="li" ${a}><div><strong>${name}</strong><small>${sub}</small></div><span class="num val">${val}<i>${unit}</i></span></button>`;
+  const h = hstats(30), was = hstats(30, 30), p = pct(h.done, h.all), q = pct(was.done, was.all);
+  return `<section class="sec"><h2>Progress</h2>${ready.length || h.days >= 7 ? `<div class="list">
+    ${ready.map(l => row(`data-a="openEx" data-v="${l.e.id}"`, esc(l.e.name), `Estimated max. ${l.diff ? `${signed(l.diff)} kg` : 'No change'} since ${fmtDate(l.since, {day: 'numeric', month: 'long'})}`, tidy(l.kg), 'kg')).join('')}
+    ${h.days >= 7 ? row('data-a="tab" data-v="hprog"', 'Habits', `Last 30 days. ${was.days >= 7 ? (p === q ? 'Same as the 30 before' : `${p > q ? 'Up' : 'Down'} from ${q} %`) : `${h.days} days so far`}`, p, '%') : ''}</div>` : ''}
+    ${wait.length ? `<p class="mute" style="margin-top:10px">${ready.length ? 'Still waiting for' : 'A lift shows up here after'} three sessions with RPE filled in${ready.length ? '' : ' on its heaviest sets'}. So far: ${wait.map(l => `${esc(l.e.name).toLowerCase()} ${l.n}`).join(', ')}.</p>` : ''}</section>`;
+}
+function weekTable(now) {
+  const k0 = todayKey(), ws = weekStart(kdate(k0)), days = Array.from({length: 7}, (_, i) => dkey(addDays(ws, i))), w = weekData(ws), n = w.str.length + w.car.length;
+  const minutes = w.car.reduce((a, c) => a + c.min, 0) + w.str.reduce((a, s) => a + (s.endedAt - s.startedAt) / 6e4, 0), name = k => fmtDate(kdate(k), {weekday: 'short'});
+  const on = (l, f) => new Set(l.map(o => hkey(f(o)))), S = on(db.sessions.filter(s => s.startedAt >= ws), s => s.startedAt), C = on(db.cardio.filter(c => c.at >= ws), c => c.at);
+  const row = (label, wax, f) => { const v = days.map(k => k > k0 ? 0 : f(k)); return `<div class="mr" style="--wax:var(--${wax})" role="img" aria-label="${label}: ${days.filter((_, i) => v[i]).map(name).join(', ') || 'none'}"><span>${label}</span>${v.map(x => `<i>${x ? `<u style="--s:${x}"></u>` : ''}</i>`).join('')}</div>`; };
+  const sick = days.filter(k => k <= k0 && illOn(kdate(k)));
+  return `<section class="sec"><h2>This week</h2><div class="count"><b>${n}</b><span class="mute">of ${db.profile.maxSessions} sessions${minutes ? ', ' + mins(minutes * 6e4) : ''}</span></div>
+    <div class="mx"><div class="mh" aria-hidden="true"><span></span>${days.map(k => `<i class="${k === k0 ? 'now' : ''}">${name(k)}</i>`).join('')}</div>
+    ${row('Strength', 'red', k => S.has(k) ? 1 : 0)}${row('Conditioning', 'green', k => C.has(k) ? 1 : 0)}${row('Habits', 'ink', k => { const a = habitsOn(k).length; return a ? ticksOn(k).length / a : 0; })}
+    ${sick.length ? `<div class="mr ill" role="img" aria-label="Ill: ${sick.map(name).join(', ')}"><span>Ill</span>${days.map(k => `<i>${sick.includes(k) ? '<u></u>' : ''}</i>`).join('')}</div>` : ''}</div></section>`;
+}
+function latest() {
+  const s = db.sessions.at(-1), c = db.cardio.at(-1), day = t => `<span class="day"><b>${new Date(t).getDate()}</b><small>${fmtDate(t, {weekday: 'short'})}</small></span>`;
+  if (!s && !c) return `<p class="mute">Nothing logged yet. Your last session shows up here.</p>`;
+  if (!s || c && c.at > s.startedAt) return `<div class="list"><button class="li" data-a="cardioEdit" data-v="${c.id}">${day(c.at)}<span class="dot" style="--wax:var(--green)"></span><div><strong>${CARDIO[c.type]}, ${mins(c.min * 6e4)}</strong><small>${LEVELS[c.level]}, ${ago(c.at)}</small></div></button></div>`;
+  let topSet = null; for (const it of s.items) for (const o of workSets(it)) if (o.kg && (!topSet || o.kg > topSet.o.kg)) topSet = {it, o};
+  return `<div class="list"><button class="li" data-a="page" data-t="session" data-v="${s.id}">${day(s.startedAt)}<span class="dot" style="--wax:var(--red)"></span><div><strong>${esc(s.title || 'Strength')}</strong><small>${ago(s.startedAt)[0].toUpperCase() + ago(s.startedAt).slice(1)}, ${mins(s.endedAt - s.startedAt)}${topSet ? `. Heaviest: ${esc(exOf(topSet.it).name).toLowerCase()} ${esc(setText(exOf(topSet.it), topSet.it, topSet.o))}` : ''}</small></div>${I.next}</button></div>`;
+}
+const illLine = i => { const n = illDays(i); return `Ill since ${sameDay(i.from, Date.now()) ? 'today' : fmtDate(i.from, {weekday: 'long', day: 'numeric', month: 'long'})}${n > 1 ? `, day ${n}` : ''}${i.fever ? ', with fever' : ''}`; };
+
+Object.assign(TABS, {
+  home() {
+    const now = Date.now(), k = todayKey(), ill = illNow(), act = habitsOn(k).length, done = ticksOn(k).length, note = homeNote(now);
+    return `<div class="wrap"><div class="hm"><div><h1>${fmtDate(kdate(k), {weekday: 'long'})}</h1><p>${fmtDate(kdate(k), {day: 'numeric', month: 'long'})}${lateNote()}</p><p class="mute">${planText(now)}</p></div><button class="icb" data-a="tab" data-v="settings" aria-label="Settings">${I.gear}</button></div>
+      <div class="seg state" role="group" aria-label="How you are"><button data-a="wellNow" aria-pressed="${!ill}">Well</button><button class="sick" data-a="illNow" aria-pressed="${!!ill}">Ill</button></div>
+      ${ill ? `<div class="note warnbox"><p><strong>${illLine(ill)}.</strong> Training waits until you have been free of symptoms for at least a day, and your habits don’t count meanwhile.</p><div class="pair"><button class="btn" data-a="illSheet" data-v="${ill.id}">Change</button><button class="btn go" data-a="wellSheet">I’m well again</button></div></div>` : ''}
+      ${note ? `<div class="note" style="margin-top:12px">${note}</div>` : ''}
+      <div class="tiles">${tile('today', 'red', 'Workout', I.gym, workTile(now))}
+        ${tile('hday', 'ink', 'Health Tracking', `<em style="--p:${act ? done / act : 0}">${done}</em>`, {done: act > 0 && done === act, text: act ? `${done} of ${act} done` : 'No habits yet', sub: ill ? 'Paused while you are ill' : ''})}</div>
+      <section class="sec"><h2>Latest training</h2>${latest()}</section>${weekTable(now)}${progressList(now)}</div>`;
+  },
+
+  /* ---------- health tracking ---------- */
+  hday() {
+    const t = todayKey(), k = ui.hday && ui.hday < t ? ui.hday : t, near = k === t ? 'Today' : k === kshift(t, -1) ? 'Yesterday' : '', act = habitsOn(k), on = ticksOn(k), w = hstats(7).per, ill = illOn(kdate(k));
+    return `<div class="wrap"><div class="dayb"><button class="icb" data-a="hstep" data-d="-1" ${k <= firstKey() ? 'disabled' : ''} aria-label="Day before">${I.back}</button>
+        <div><h1>${near || fmtDate(kdate(k), {weekday: 'long'})}</h1><p class="mute">${fmtDate(kdate(k), near ? {weekday: 'long', day: 'numeric', month: 'long'} : {day: 'numeric', month: 'long', year: 'numeric'})}${k === t ? lateNote() : ''}</p></div>
+        <button class="icb" data-a="hstep" data-d="1" ${k >= t ? 'disabled' : ''} aria-label="Day after">${I.next}</button></div>
+      <div class="count" style="margin-top:14px"><b>${on.length}</b><span class="mute">of ${act.length} done${act.length && on.length === act.length ? '. That is all of them.' : ''}</span></div>
+      ${ill ? `<div class="note warnbox"><p>${k === t ? 'You are ill, so today doesn’t count' : 'You were ill this day, so it doesn’t count'} in your percentages. Tick what you did if you like.</p></div>` : ''}</div>
+      <div class="ex hb" style="--wax:var(--ink)">${act.map(h => { const y = on.includes(h), p = w[h.id] || {done: 0, all: 0}; return `<button class="row txt ${y ? 'done' : ''} ${ui.just === h.id ? 'just' : ''}" data-a="habit" data-v="${h.id}" aria-pressed="${y}"><span class="v"><strong>${esc(h.name)}</strong><em>${p.all ? `${p.done} of the last ${plural(p.all, 'day')}` : 'Not counted yet'}</em></span><span class="lane"><span class="tin">${y ? I.check : ''}</span></span></button>`; }).join('')}</div>
+      <div class="wrap">${!act.length ? `<p style="margin-top:20px">No habits on this day. Add one under Habits.</p>` : ''}
+      ${k !== t ? `<button class="btn plain sec" data-a="hopen" data-v="">Back to today</button>` : ''}</div>`;
+  },
+  hprog() {
+    const n = ui.range, s = hstats(n), year = hstats(365), what = {7: 'the last 7 days', 30: 'the last 30 days', 365: 'the last year'}[n];
+    return `<div class="wrap"><h1 style="margin-bottom:14px">Progress</h1><div class="seg">${[[7, 'Week'], [30, 'Month'], [365, 'Year']].map(([v, l]) => `<button data-a="hrange" data-v="${v}" aria-pressed="${n === v}">${l}</button>`).join('')}</div>
+      <div class="count" style="margin-top:22px"><b style="font-size:72px">${pct(s.done, s.all)}</b><span>% <span class="mute">of your habits ${what}. ${plural(s.days, 'day')} counted${s.ill ? `, ${plural(s.ill, 'ill day')} left out` : ''}.</span></span></div>
+      <div style="margin-top:20px">${db.habits.list.filter(h => s.per[h.id]).map(h => { const p = s.per[h.id], v = pct(p.done, p.all); return `<div class="hbar ${h.archived ? 'mute' : ''}"><p><strong>${esc(h.name)}${h.archived ? ' (archived)' : ''}</strong><span>${p.done} of ${p.all}, ${v} %</span></p><div><i style="width:${v}%"></i></div></div>`; }).join('')}</div></div>
+      <section class="sec"><div class="wrap"><h2>The last year</h2></div><div id="yr">${yearGrid()}</div>
+      <div class="wrap"><p class="mute small" style="margin-top:10px">One dot a day, bigger the more you ticked off. A yellow ring is a day you were ill. Tap a day to open it. ${plural(year.days, 'day')} counted so far.</p></div></section>`;
+  },
+  hlist() {
+    const act = activeHabits(), arch = db.habits.list.filter(h => h.archived), full = act.length >= MAX_HABITS;
+    return `<div class="wrap"><h1 style="margin-bottom:6px">Habits</h1><p class="mute">Tap a name to change it. Archiving keeps the history.</p>
+      <div class="stack" style="margin-top:16px">${act.map(h => `<div class="hed"><input class="in" data-hn="${h.id}" value="${esc(h.name)}" maxlength="60" autocomplete="off" aria-label="Habit name"><button class="icb" data-a="harch" data-v="${h.id}" aria-label="Archive ${esc(h.name)}">${I.close}</button></div>`).join('')}
+        <button class="btn" data-a="hadd" ${full ? 'disabled' : ''}>${I.plus}Add a habit</button></div>
+      <p class="mute small" style="margin-top:8px">${full ? 'Six is the limit. A short list is the point.' : `${act.length} active. Fewer than five works best.`}</p>
+      ${arch.length ? `<section class="sec"><h2>Archived</h2><div class="list">${arch.map(h => `<div class="li off"><div><strong>${esc(h.name)}</strong><small>Since ${fmtDate(kdate(h.archived), {day: 'numeric', month: 'long', year: 'numeric'})}</small></div><button class="txtb" data-a="hback" data-v="${h.id}">Restore</button></div>`).join('')}</div></section>` : ''}
+      <section class="sec"><h2>A new day starts at</h2><div class="g5">${[[0, '0:00'], [2, '2:00'], [3, '3:00'], [4, '4:00'], [5, '5:00']].map(([v, l]) => chip('hstart', v, l, db.habits.dayStart === v)).join('')}</div>
+        <p class="mute small" style="margin-top:8px">A late night still counts as the day it belonged to. This goes for Home too.</p></section>
+      <section class="sec"><h2>From Daily Check</h2><p class="mute" style="margin-bottom:12px">Bring your history here. Doing it twice adds nothing twice.</p><button class="btn" data-a="hbring">Bring in Daily Check</button></section>
+      <section class="sec"><h2>Backup</h2><p class="mute" style="margin-bottom:12px">Your habits are part of the same backup as your training.</p><button class="btn plain" data-a="tab" data-v="settings">Open Settings</button>
+        <button class="btn warn" style="margin-top:12px" data-a="hwipe">Erase all ticks</button></section></div>`;
+  }
+});
+function yearGrid() {
+  const C = 15, T = 18, end = todayKey(), first = weekStart(addDays(kdate(end), -52 * 7)), start = firstKey(), g = []; let month = -1;
+  for (let c = 0; c < 53; c++) for (let r = 0; r < 7; r++) {
+    const t = addDays(first, c * 7 + r), k = dkey(t), x = c * C + C / 2, y = T + r * C + C / 2, m = new Date(t).getMonth(); if (k > end) continue;
+    if (!r && m !== month && new Date(t).getDate() <= 7) { month = m; g.push(`<text x="${c * C}" y="11">${fmtDate(t, {month: 'short'})}</text>`); }
+    const a = habitsOn(k).length, p = a ? ticksOn(k).length / a : 0;
+    g.push(p ? `<circle cx="${x}" cy="${y}" r="${(2.2 + p * 3.8).toFixed(1)}" fill="var(--ink)"/>` : `<circle cx="${x}" cy="${y}" r="1.5" fill="var(--${a ? 'mute' : 'line'})"/>`);
+    if (a && illOn(t)) g.push(`<circle cx="${x}" cy="${y}" r="6.2" stroke="var(--yellow)" stroke-width="1.8"/>`);
+    if (k >= start) g.push(`<rect x="${c * C}" y="${T + r * C}" width="${C}" height="${C}" fill="transparent" data-a="hopen" data-v="${k}"/>`);
+  }
+  return `<svg width="${53 * C}" height="${T + 7 * C}" viewBox="0 0 ${53 * C} ${T + 7 * C}" role="img" aria-label="Your habits day by day the last year">${g.join('')}</svg>`;
+}
+
+/* ---------- bringing in Daily Check ---------- */
+function readDaily(text) {
+  const no = m => { throw new Error(m); }; let f; try { f = JSON.parse(text); } catch (e) { no('This is not a Daily Check export.'); }
+  if (f?.app === 'hybrid-log') no('That is a Hybrid Log backup. Import it under Settings.');
+  if (!Array.isArray(f?.habits) || !f.log || typeof f.log !== 'object' || Array.isArray(f.log)) no('This is not a Daily Check export.');
+  const list = f.habits.filter(h => h && /^[\w-]+$/.test(h.id) && typeof h.name === 'string' && h.name.trim() && DAYKEY.test(h.created)).map(h => ({id: h.id, name: h.name.trim().slice(0, 60), created: h.created, archived: DAYKEY.test(h.archived) ? h.archived : null})), ids = new Set(list.map(h => h.id));
+  if (!list.length) no('There are no habits in this export.');
+  const log = {}; for (const [k, l] of Object.entries(f.log)) if (DAYKEY.test(k) && Array.isArray(l)) { const v = union(l.filter(i => ids.has(i))); if (v.length) log[k] = v; }
+  return {list, log, dayStart: [0, 2, 3, 4, 5].includes(f.settings?.dayStart) ? f.settings.dayStart : null};
+}
+/* A habit here is the same as one there if it was brought in before, has the same name, or is an untouched starting habit with the same number. */
+function mergeDaily(mine, f) {
+  const h = structuredClone(mine), ticked = new Set(Object.values(h.log).flat()), used = new Set(), map = {}, same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const untouched = o => HABITS.includes(o.name) && !ticked.has(o.id) && !o.src && !o.archived;
+  if (!ticked.size && f.dayStart != null) h.dayStart = f.dayStart;
+  for (const i of f.list) {
+    const free = h.list.filter(o => !used.has(o.id));
+    let m = free.find(o => o.src === i.id) || free.find(o => !o.src && same(o.name, i.name)) || free.find(o => o.id === i.id && untouched(o));
+    if (!m) h.list.push(m = {id: 'dc-' + i.id, name: i.name, created: i.created, archived: i.archived});
+    else { if (untouched(m)) { m.name = i.name; m.archived = i.archived; } if (i.created < m.created) m.created = i.created; }
+    m.src = i.id; used.add(m.id); map[i.id] = m.id;
+  }
+  for (const [k, l] of Object.entries(f.log)) h.log[k] = union(h.log[k], l.map(i => map[i]));
+  return h;
+}
+function bringSheet() {
+  openSheet(() => { const f = sheet?.st.f, days = f ? Object.keys(f.log).sort() : [], long = k => fmtDate(kdate(k), {day: 'numeric', month: 'long', year: 'numeric'});
+    return f ? {title: 'Found in Daily Check', body: `<p>${plural(f.list.length, 'habit')} and ticks on ${plural(days.length, 'day')}${days.length ? `, from ${long(days[0])} to ${long(days.at(-1))}` : ''}.</p><div class="list" style="margin:14px 0">${f.list.map(h => `<div class="li" style="min-height:52px"><div><strong>${esc(h.name)}</strong><small>${plural(days.filter(k => f.log[k].includes(h.id)).length, 'tick')}${h.archived ? ', archived' : ''}</small></div></div>`).join('')}</div><p class="mute">Ticks you have already made here stay.</p>`,
+        foot: `<div class="pair"><button class="btn plain" data-a="closeSheet">Cancel</button><button class="btn go" data-a="hbringSave">Bring it in</button></div>`}
+      : {title: 'Bring in Daily Check', body: `<ol class="how" style="margin-top:4px"><li>Open Daily Check from its own icon.</li><li>Go to Progress, scroll down and tap Export your data. Save the file.</li><li>Come back here and pick the file.</li></ol><button class="btn go" data-a="hbringFile">Pick the file</button>
+          <label class="field" style="margin-top:22px"><span>Or paste the text from the file</span><textarea class="in" data-c="text" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(sheet?.st.text || '')}</textarea></label>`,
+        foot: `<button class="btn" data-a="hbringText">Read the text</button>`}; }, {st: {f: null, text: ''}});
+}
+const bringRead = text => { try { sheet.st.f = readDaily(text); cs(); $('#sheet .sb').scrollTop = 0; } catch (e) { closeSheet(); toast(e.message); } };
+
+Object.assign(A, {
+  illNow() { const i = illNow(); illSheet(i?.id); }, wellNow() { if (illNow()) wellSheet(); },
+  openEx(d) { ui.tab = 'exercises'; ui.page = null; ui.stack = []; goPage({t: 'exercise', v: d.v}); },
+  habit(d) {
+    const t = todayKey(), k = ui.hday && ui.hday < t ? ui.hday : t, l = db.habits.log[k] || [], on = l.includes(d.v), n = on ? l.filter(i => i !== d.v) : [...l, d.v];
+    if (n.length) db.habits.log[k] = n; else delete db.habits.log[k]; if (!on) ui.just = d.v; save('habits'); render();
+  },
+  hstep(d) { const t = todayKey(), k = kshift(ui.hday && ui.hday < t ? ui.hday : t, +d.d); ui.hday = k >= t ? null : k; render(); },
+  hopen(d) { ui.tab = 'hday'; ui.hday = d.v || null; render(); rememberView(); },
+  hrange(d) { ui.range = +d.v; render(); },
+  hstart(d) { db.habits.dayStart = +d.v; ui.hday = null; save('habits'); render(); },
+  hadd() { openSheet(() => ({title: 'Add a habit', body: `<label class="field"><span>What do you want to do every day?</span><input class="in" id="hnew" data-c="name" maxlength="60" autocomplete="off" value="${esc(sheet?.st.name || '')}" placeholder="Stretch 10 min"></label>`, foot: `<button class="btn go" data-a="haddSave">Add</button>`}), {st: {name: ''}}); $('#hnew')?.focus(); },
+  haddSave() { const name = sheet.st.name.trim(); if (!name) return toast('Give the habit a name'); closeSheet(); if (activeHabits().length >= MAX_HABITS) return; db.habits.list.push({id: 'my-' + uid(), name, created: todayKey(), archived: null}); save('habits'); render(); toast(`${name} added`); },
+  harch(d) { const h = db.habits.list.find(o => o.id === d.v); h.archived = todayKey(); save('habits'); render(); toast(`${h.name} archived. Its history stays`, 'Undo', () => { h.archived = null; save('habits'); render(); }); },
+  hback(d) { if (activeHabits().length >= MAX_HABITS) return toast('Six active habits is the limit'); const h = db.habits.list.find(o => o.id === d.v); h.archived = null; save('habits'); render(); },
+  hwipe() { confirmSheet('Erase all ticks?', 'Every habit you have ticked off, on every day, will be gone. The habits themselves and your training stay. Export a backup first if you might want them back.', 'Erase all ticks', () => { const old = db.habits.log; db.habits.log = {}; save('habits'); render(); toast('Ticks erased', 'Undo', () => { db.habits.log = mergeHabits({list: [], log: old}, {list: [], log: db.habits.log}).log; save('habits'); render(); }); }, 'Keep them', true); },
+  hbring() { bringSheet(); }, hbringText() { bringRead(sheet.st.text); },
+  hbringFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { if (i.files[0] && sheet) bringRead(await i.files[0].text()); }; i.click(); },
+  hbringSave() { const f = sheet.st.f; closeSheet(); try { localStorage.setItem(PREFIX + 'beforeImport', JSON.stringify({habits: db.habits})); } catch (e) { return toast('Not enough storage to do this safely. Nothing was changed.'); }
+    db.habits = mergeDaily(db.habits, f); save('habits'); render(); toast('Daily Check is in', 'Undo', undoImport); }
+});
+
+/* =====================================================================
    8. START
    ===================================================================== */
 document.addEventListener('click', e => {
@@ -2295,6 +2546,7 @@ document.addEventListener('input', e => {
   else if ('cycle' in d) { const v = +new Date(t.value + 'T00:00'); if (v) { db.plan.cycleStart = weekStart(v); save('plan'); $('#planNow').textContent = planText(Date.now()); } }
   else if (d.ill) { const s = sheet.st; if (d.ill === 'note') s.note = t.value; else { const v = +new Date(t.value + 'T00:00'); if (v) s[d.ill] = v; } }
   else if (d.sv) { sv[d.sv] = t.value.trim(); svSave(); const b = $('#svAuth'), ok = /^\d+$/.test(sv.clientId); if (b) { b.href = b.href.replace(/client_id=[^&]*/, 'client_id=' + encodeURIComponent(sv.clientId)); ok ? b.removeAttribute('aria-disabled') : b.setAttribute('aria-disabled', 'true'); } }
+  else if (d.hn) { const h = db.habits.list.find(o => o.id === d.hn), v = t.value.trim(); if (h && v) { h.name = v; save('habits'); } }
   else if ('why' in d) { sheet.st.reason = t.value; $('#sheet .sf .go').disabled = t.value.trim().length < 3; }
   else if (d.dF) ui.draft[d.dF] = t.value;
   else if (d.place) { placeOf(d.place).name = t.value || 'Place'; save('places'); }
@@ -2306,7 +2558,7 @@ document.addEventListener('input', e => {
 document.addEventListener('touchstart', () => {}, {passive: true});   /* lets iOS show pressed buttons */
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) closeSheet(); });
 let scrollT; $('#main').addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(rememberView, 250); }, {passive: true});
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); keepAwake(); svFetch(); navigator.serviceWorker?.getRegistration?.().then(r => r?.update()).catch(() => {}); } else rememberView(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); keepAwake(); comeBack(); svFetch(); navigator.serviceWorker?.getRegistration?.().then(r => r?.update()).catch(() => {}); } else { awayAt = Date.now(); rememberView(); } });
 window.addEventListener('pagehide', rememberView);
 window.addEventListener('storage', e => { if (e.key?.startsWith(PREFIX) && KEYS.includes(e.key.slice(PREFIX.length))) { loadAll(); dirty(); libCache = null; render(); } });
 visualViewport?.addEventListener('resize', () => document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px'));
@@ -2314,10 +2566,10 @@ visualViewport?.addEventListener('resize', () => document.documentElement.style.
 if (loadAll() === 'newer') {
   $('#main').innerHTML = `<div class="wrap"><h1>This app is older than your log</h1><p style="margin:12px 0 20px">Your data was saved by a newer version. Nothing has been changed. Close the app, connect to the internet and open it again.</p><button class="btn go" onclick="location.reload()">Try again</button></div>`;
 } else {
-  save('meta', 'profile', 'plan', 'ill');
+  save('meta', 'profile', 'plan', 'ill', 'habits');
   ui.gate = isIOS && !standalone() && !db.profile.done && location.protocol.startsWith('http');
   let v = {}; try { v = JSON.parse(localStorage.getItem(PREFIX + 'view')) || {}; } catch (e) {}
-  if (TABS[v.tab]) ui.tab = v.tab;
+  if (!stale(v.at)) { if (TABS[v.tab]) ui.tab = v.tab; } else if (!(db.active && (v.log ?? true))) v.y = 0;
   if (db.active && (v.log ?? true)) ui.log = true;
   if (ui.log && db.active.func?.run) ui.timer = true;
   svReturn(); if (sv.key) { svPrune(); svSave(); }
@@ -2330,13 +2582,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   let reloading = false, had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloading) { reloading = true; rememberView(); location.reload(); } had = true; });
   navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => {
-    const ready = w => { if (w && navigator.serviceWorker.controller) { ui.update = w; if (!ui.log && !sheet && ui.tab === 'today') render(); } };
+    const ready = w => { if (w && navigator.serviceWorker.controller) { ui.update = w; if (!ui.log && !sheet && ['home', 'today'].includes(ui.tab)) render(); } };
     ready(r.waiting);
     r.addEventListener('updatefound', () => { const w = r.installing; w.addEventListener('statechange', () => { if (w.state === 'installed') ready(w); }); });
   }).catch(() => {});
 }
 
-window.hybridLog = {db, LIBRARY, e1rm, kgFor, warmupSets, recordFlags, sessionTotals, readBackup, backupText, exOf, suggest, exById, generate, funcState, coachState, comeback, readActivity};   /* for tests */
+window.hybridLog = {db, LIBRARY, e1rm, kgFor, warmupSets, recordFlags, sessionTotals, readBackup, backupText, exOf, suggest, exById, generate, funcState, coachState, comeback, readActivity, readDaily, mergeDaily, mergeHabits, hstats, liftTrend};   /* for tests */
 })();
 </script>
 </body>
